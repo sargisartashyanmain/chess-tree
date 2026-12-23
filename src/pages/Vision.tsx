@@ -4,6 +4,7 @@ import Board from '../Board'
 import { Icon, type IconName } from '../Icon'
 import { San, pieceName } from '../San'
 import Screen from '../Screen'
+import Rostok, { Verdict } from '../Rostok'
 import { t } from '../i18n'
 import { LESSONS } from '../lessons'
 import { usePieces } from '../pieces'
@@ -53,6 +54,7 @@ export default function Vision({ route: [, id] }: { route: string[] }) {
     return (
       <main className="page empty">
         <a className="back" href="#/vision"><Icon name="back" />{t('Зрение доски')}</a>
+        <Rostok feeling={!result ? 'calm' : result.best ? 'wow' : 'happy'} />
         <h1>{result ? t('Результат: {n}', { n: result.score }) : NAMES[drill][0]}</h1>
         <p className="lead">{nb(result ? (result.best ? t('Новый рекорд!') : t('Ваш рекорд: {n}.', { n: vision[drill] })) : NAMES[drill][1])}</p>
         <button className="btn btn-main btn-big" autoFocus onClick={() => { setResult(null); setRound(round + 1) }}>{result ? t('Ещё раз') : t('Начать')}</button>
@@ -216,10 +218,10 @@ function Blind({ onEnd }: Props) {
       side={null}
     >
       <p className="blind-moves">{played.map((m, i) => <span key={i}>{m.color === 'w' && <span className="num">{moveNumber(m)} </span>}<b><San move={m} /></b></span>)}</p>
-      <div className={`verdict${shown ? ' is-bad' : ''}`} aria-live="polite">
+      <Verdict tone={shown ? 'bad' : null}>
         <strong>{shown ? t('На {square}: {piece}', { square, piece: name(answer).toLowerCase() }) : t('Что стоит на {square}?', { square })}</strong>
         <p>{shown ? t('Так выглядит доска после этих ходов.') : t('На доске начальная расстановка. Сыграйте ходы в уме.')}</p>
-      </div>
+      </Verdict>
       {shown ? (
         <button className="btn btn-main" autoFocus onClick={() => (wrong === LIVES ? onEnd(score) : (setShown(false), setSquare(askSquare(played, square))))}>{wrong === LIVES ? t('К результату') : t('Дальше')}</button>
       ) : (

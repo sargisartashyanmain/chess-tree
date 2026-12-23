@@ -1,3 +1,10 @@
+import { Suspense, lazy, useEffect } from 'react'
+import Flame from '../Flame'
+import type { Feeling } from '../Mascot'
+import { Buddy } from '../Rostok'
+import { longAway } from '../growth'
+import { measure } from '../path'
+import { tourDone } from '../tour'
 import { Icon, type IconName } from '../Icon'
 import LiveGame from '../LiveGame'
 import { usePieces } from '../pieces'
@@ -26,7 +33,9 @@ const modes: [string, IconName, string, string][] = [
   ['#/repertoire', 'tree', t('Мой репертуар'), t('Свои варианты и заметки, импорт PGN')],
 ]
 
-export default function Home() {
+const Tour = lazy(() => import('../Tour'))
+
+export default function Home({ route }: { route: string[] }) {
   const p = useProgress()
   const pieces = usePieces()
   const failed = PUZZLES.filter((x) => p.puzzles[x.id] === 'fail').length
@@ -54,17 +63,32 @@ export default function Home() {
   const plan = dailyPlan(p)
   const left = plan.filter((x) => x.done < x.goal)
   const row = streak(p.days, dayKey())
+  const today = Boolean(p.days[dayKey()])
+  useEffect(() => void measure(p), [p])
+  const [feeling, words]: [Feeling, string] = !started
+    ? ['happy', t('Привет! Я Росток. Вы учитесь, а я расту.')]
+    : longAway(p)
+      ? ['sad', t('Давно не виделись! Решите одну задачу, и мои листья снова станут зелёными.')]
+      : !left.length
+        ? ['happy', t('Всё готово! Сегодня мы оба подросли.')]
+        : today
+          ? ['happy', t('Хорошо идёт! Дальше: {name}.', { name: left[0].name[0].toLowerCase() + left[0].name.slice(1) })]
+          : ['calm', t('Рад вас видеть! Начнём с малого, а дальше пойдёт само.')]
 
   return (
     <main className="page home">
       <section className="hero">
         <div>
+          <Buddy feeling={feeling}>
+            <p>{nb(words)}</p>
+            {!started && !tourDone() && <a href="#/tour">{t('Показать сайт за полминуты')}</a>}
+          </Buddy>
           {started ? (
             <>
               <h1>{left.length ? t('План на сегодня') : t('План на сегодня выполнен')}</h1>
               <p className="lead">
                 {left.length ? nb(t('Минут на 15.')) : nb(t('Можно заниматься дальше или вернуться завтра.'))}{' '}
-                {row > 0 && nb(`${t('Занимаетесь подряд:')} ${days(row)}.`)}
+                {row > 0 && <span className="with-flame"><Flame days={row} lit={today} />{nb(`${t('Занимаетесь подряд:')} ${days(row)}.`)}</span>}
               </p>
               <ol className="plan">
                 {plan.map((x) => {
@@ -127,6 +151,7 @@ export default function Home() {
         <span>{nb(t('Прогресс хранится в этом браузере.'))}</span>
         <a href={href('stats')}>{t('Перенести или установить на телефон')}</a>
       </p>
+      {route[0] === 'tour' && <Suspense fallback={null}><Tour onClose={() => { if (location.hash === '#/tour') location.hash = '#/' }} /></Suspense>}
     </main>
   )
 }

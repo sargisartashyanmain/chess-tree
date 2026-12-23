@@ -3,20 +3,12 @@ import { Icon } from '../Icon'
 import { STAGES, stageFor, topics, type Step, type Topic } from '../data/roadmap'
 import { t } from '../i18n'
 import { LESSONS, studied } from '../lessons'
+import { MAIN, measure, passed as passedTopic, topicState } from '../path'
 import { lively } from '../look'
 import { setMark, useProgress, type Mark, type Progress } from '../progress'
 import { href } from '../router'
 import { usePieces } from '../pieces'
 import { nb } from '../text'
-
-/** Отметка вручную важнее автоматической. */
-export function topicState(p: Progress, topic: Topic): Mark | null {
-  if (p.marks[topic.id]) return p.marks[topic.id]
-  const list = topic.lessons ?? []
-  if (!list.length) return null
-  if (list.every((id) => studied(p, id) === LESSONS[id].keys.length)) return 'done'
-  return list.some((id) => studied(p, id) > 0) ? 'learning' : null
-}
 
 /** Дорога петляет: главные темы стоят то левее, то правее середины. */
 const BEND = 74
@@ -48,8 +40,9 @@ export default function Roadmap() {
   const all = STAGES.flatMap(topics)
   const known = p.rated > 0 || p.test
   const pieces = usePieces()
-  const main = STAGES.flatMap((s) => s.steps)
-  const passed = (x: Topic) => ['done', 'skip'].includes(topicState(p, x) ?? '')
+  const main = MAIN
+  const passed = (x: Topic) => passedTopic(p, x)
+  useEffect(() => void measure(p), [p])
   // Фигура ждёт на первой непройденной теме, начиная с этапа по рейтингу.
   const rest = known ? main.slice(main.indexOf(here.steps[0])) : main
   const spot = rest.find((x) => !passed(x)) ?? main.find((x) => !passed(x))

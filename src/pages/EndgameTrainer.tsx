@@ -6,6 +6,7 @@ import { bestMove } from '../engine'
 import { goToTrail, newGame, playTrail } from '../game'
 import { recordEndgame } from '../progress'
 import { nb } from '../text'
+import { Verdict } from '../Rostok'
 import { t } from '../i18n'
 import { useSound } from '../sound'
 import { useOwnMove } from '../OwnMove'
@@ -122,10 +123,10 @@ export default function EndgameTrainer({ endgame: e, next }: { endgame: Endgame;
         </>
       }
     >
-      <div className={`verdict${result ? (result.ok ? ' is-good' : ' is-bad') : ''}`} aria-live="polite">
+      <Verdict tone={result ? (result.ok ? 'good' : 'bad') : null}>
         <strong>{head}</strong>
         <p>{nb(note)}</p>
-      </div>
+      </Verdict>
       {rating.note}
       <p className="muted">{nb(t(e.tip))}</p>
       <p className="meta"><a href={`#/endgame/${e.id}`}>{t('Открыть урок')}</a></p>

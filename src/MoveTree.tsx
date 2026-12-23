@@ -172,7 +172,7 @@ export default function MoveTree({ game, fan = false, active = true, browse = tr
   }
 
   return (
-    <div className="tree" ref={box}>
+    <div className="tree" ref={box} tabIndex={0} role="group" aria-label={t('Дерево ходов')}>
       <button className={`move root${game.current === START ? ' is-current' : ' is-path'}`} disabled={!browse} aria-current={game.current === START ? 'step' : undefined} onClick={() => onPlay([])}>
         {rootLabel}
       </button>

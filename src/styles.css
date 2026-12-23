@@ -83,7 +83,7 @@ h1, h2 { font-family: var(--serif); font-weight: 650; line-height: 1.1; text-wra
 /* Шапка */
 .top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 32px; height: var(--top); padding: 0 32px; background: var(--cloth); }
 .brand { display: flex; align-items: center; gap: 8px; font-family: var(--serif); font-size: 1.375rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
-.brand .glyph { color: var(--beech); transform: rotate(90deg); width: 24px; height: 24px; }
+.brand img { display: block; width: 36px; height: 36px; }
 .top nav { display: flex; gap: 4px; }
 .top nav a { display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 8px; color: var(--muted); font-weight: 500; text-decoration: none; }
 .top nav .glyph { display: none; }
@@ -937,4 +937,85 @@ li:hover > .medal .medal-shine { animation-delay: 0ms; }
   .hero h1 { font-size: 3rem; }
   .live { grid-template-columns: minmax(0, 1fr); }
   .live-tree { display: none; }
+}
+
+/* Росток */
+.rostok { flex: none; display: block; width: 88px; color: var(--text); }
+.mascot { display: block; width: 100%; overflow: visible; }
+.mascot-eye { transform-box: fill-box; transform-origin: 50% 55%; animation: blink 5.2s 1.5s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.500% { transform: scaleY(0.08); } }
+.mascot-body { transform-origin: 100px 170px; }
+.mascot-sprout { transform-origin: 106px 48px; }
+.mascot.is-happy { animation: jump 640ms cubic-bezier(.3,.6,.4,1) 2; transform-origin: 50% 100%; }
+.mascot.is-happy .mascot-sprout { animation: sway 320ms ease-in-out 4 alternate; }
+.mascot.is-sad .mascot-body { animation: shake 420ms ease-in-out; }
+.mascot.is-think .mascot-body { animation: tilt 1.8s ease-in-out 3 alternate; }
+.mascot.is-wow .mascot-body { animation: startle 520ms ease-out; }
+.mascot.is-sleep .mascot-body { animation: breath 2.4s ease-in-out infinite alternate; }
+.mascot.is-sleep .mascot-z path { animation: appear 1.2s ease-in-out infinite alternate; }
+.mascot.is-sleep .mascot-z path + path { animation-delay: 600ms; }
+@keyframes jump { 0%, 100% { transform: none; } 15% { transform: scale(1.06, 0.92); } 50% { transform: translateY(-14%) scale(0.97, 1.04); } 85% { transform: scale(1.05, 0.94); } }
+@keyframes sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes shake { 25% { transform: rotate(-4deg); } 60% { transform: rotate(4deg); } }
+@keyframes tilt { from { transform: rotate(-2deg); } to { transform: rotate(3deg); } }
+@keyframes startle { 30% { transform: scale(1.1); } }
+@keyframes breath { from { transform: none; } to { transform: scale(1.025, 0.97); } }
+.buddy { grid-template-columns: 112px minmax(0, auto); justify-content: start; align-items: center; margin-bottom: 20px; }
+.buddy .rostok { width: 112px; }
+.buddy .coach-says::before { top: calc(50% - 8px); }
+.buddy .coach-says { max-width: 38ch; }
+.buddy .coach-says a { font-weight: 600; text-underline-offset: 3px; }
+.empty > .rostok, .test-start > .rostok, .test-result > .rostok { width: 132px; margin-bottom: 12px; }
+.growth { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+.growth li { display: grid; justify-items: start; gap: 8px; color: var(--muted); font-size: 0.9375rem; }
+.growth .rostok { width: 124px; }
+.growth li:not(.is-done) .mascot { filter: brightness(0) invert(0.5); opacity: 0.35; }
+.growth li:not([aria-current]) .mascot * { animation: none; }
+.growth b { display: block; font-size: 1.0625rem; font-weight: 600; color: var(--text); }
+/* Огонёк */
+.flame { flex: none; width: 24px; height: 28px; }
+.flame-out { fill: #f0862c; }
+.flame-in { fill: #ffd765; }
+.flame.is-3 .flame-out { fill: #e5502e; }
+.flame.is-4 .flame-out { fill: #3f86d8; }
+.flame.is-4 .flame-in { fill: #c5ecff; }
+.flame.is-waiting { filter: grayscale(1); opacity: 0.65; }
+.flame:not(.is-waiting) .flame-in { transform-origin: 12px 26px; animation: flicker 900ms ease-in-out 5 alternate; }
+@keyframes flicker { from { transform: scale(0.92, 0.88); } to { transform: scale(1.04, 1.1); } }
+.top-flame { display: flex; align-items: center; gap: 3px; font-weight: 650; font-variant-numeric: tabular-nums; text-decoration: none; }
+.with-flame { display: inline-flex; align-items: center; gap: 4px; vertical-align: bottom; }
+.with-flame .flame { height: 24px; }
+/* Знакомство с сайтом */
+.tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: transparent; color: var(--text); }
+.tour::backdrop { background: transparent; }
+.tour-spot { position: absolute; border-radius: 12px; outline: 3px solid var(--beech); box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.62); transition: left 320ms, top 320ms, width 320ms, height 320ms; }
+.tour:not(:has(.tour-spot)) { background: rgb(0 0 0 / 0.62); }
+.tour-card { position: absolute; left: 50%; width: min(540px, 100% - 24px); translate: -50% 0; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 18px; align-items: center; padding: 20px 22px; border-radius: 16px; background: var(--cloth-2); box-shadow: 0 16px 44px rgb(0 0 0 / 0.4); }
+.tour-card.is-middle { top: 50%; translate: -50% -50%; }
+.tour-card .rostok { width: 116px; }
+.tour-card h2 { margin: 0 0 6px; font-size: 1.5rem; }
+.tour-card p { margin: 0 0 14px; }
+.tour-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tour-links small { margin-left: auto; color: var(--muted); font-size: 0.9375rem; }
+/* Живые кнопки */
+.btn { transition: transform 90ms ease-out, background-color 140ms, box-shadow 90ms; }
+.btn-main { box-shadow: 0 3px 0 color-mix(in srgb, var(--beech) 68%, #000); }
+.btn:active:not(:disabled) { transform: translateY(2px) scale(0.985); }
+.btn-main:active:not(:disabled) { box-shadow: 0 1px 0 color-mix(in srgb, var(--beech) 68%, #000); }
+.modes a:hover .glyph, .tool:hover .glyph { animation: nudge 420ms ease-in-out; }
+@keyframes nudge { 30% { transform: rotate(-10deg) scale(1.12); } 65% { transform: rotate(8deg) scale(1.08); } }
+.plan .is-done .glyph path { stroke-dasharray: 24; animation: tick 420ms 250ms ease-out backwards; }
+@keyframes tick { from { stroke-dashoffset: 24; } }
+@media (max-width: 900px) {
+  .top-flame { margin-right: 6px; }
+  .home-road { scroll-margin-bottom: 96px; }
+  .task .rostok { width: 60px; }
+  .buddy, .tour-card { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; }
+  .buddy .rostok, .tour-card .rostok { width: 84px; }
+  .growth { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  /* Вместе с огоньком слово «Рейтинг» не помещается: остаётся число. */
+  .top-flame + .top-rating { font-size: 0; }
+  .top-flame + .top-rating b { font-size: 0.9375rem; }
 }

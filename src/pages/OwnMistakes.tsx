@@ -5,6 +5,7 @@ import { San } from '../San'
 import Workspace from '../Workspace'
 import { describe } from '../describe'
 import { newGame, playTrail } from '../game'
+import Rostok, { Verdict } from '../Rostok'
 import { t } from '../i18n'
 import { judgeMove } from '../judgeMove'
 import { getProgress, recordMistake, useProgress } from '../progress'
@@ -39,6 +40,7 @@ export default function OwnMistakes() {
   if (!key || !p.mistakes[key])
     return (
       <main className="page empty">
+        <Rostok feeling="think" />
         <h1>{t('Ошибки из своих партий')}</h1>
         <p className="lead">{nb(t('Пока пусто. Сыграйте с компьютером или загрузите свои партии и откройте разбор: каждая серьёзная ошибка станет здесь задачей.'))}</p>
         <p className="hero-links"><a className="btn btn-main btn-big" href="#/games">{t('Разобрать свои партии')}</a><a className="btn btn-big" href="#/play">{t('Сыграть с компьютером')}</a></p>
@@ -142,10 +144,10 @@ export function OwnSolver({ id, title, nextLabel = t('Следующая оши�
         )
       }
     >
-      <div className={`verdict${state === 'done' && !failed ? ' is-good' : wrong ? ' is-bad' : ''}`} aria-live="polite">
+      <Verdict tone={state === 'done' && !failed ? 'good' : wrong ? 'bad' : null} feeling={state === 'check' || state === 'shown' ? 'think' : state === 'done' && found === 'brilliant' ? 'wow' : undefined}>
         <strong>{head}</strong>
         <p>{nb(note)}</p>
-      </div>
+      </Verdict>
       {wrong && <WhyWrong key={wrong.lan} move={wrong} />}
       {over && (
         <div className="move-note">

@@ -3,6 +3,7 @@ import type { Move } from 'chess.js'
 import Diagram from '../Diagram'
 import Workspace from '../Workspace'
 import { newGame, playTrail } from '../game'
+import Rostok, { Verdict } from '../Rostok'
 import { t } from '../i18n'
 import { getProgress, recordBlitz, useProgress } from '../progress'
 import { PUZZLES, puzzleMoves, type Puzzle } from '../puzzles'
@@ -72,6 +73,7 @@ export default function Blitz() {
   if (run) return <Round key={run.puzzle.id} run={run} left={left} onAnswer={answer} onStop={() => finish(run.solved, run.missed)} />
   return (
     <main className="page empty">
+      <Rostok feeling={!result ? 'calm' : result.best ? 'wow' : 'happy'} />
       <h1>{result ? `${result.solved} ${plural(result.solved, 'задача', 'задачи', 'задач')}` : t('Задачи на время')}</h1>
       <p className="lead">
         {result && blitz > 0
@@ -149,9 +151,9 @@ function Round({ run, left, onAnswer, onStop }: { run: Run; left: number; onAnsw
       controls={<button className="btn" onClick={onStop}>{t('Закончить')}</button>}
     >
       <p className={`clock${left <= 20 ? ' is-low' : ''}`} role="timer">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</p>
-      <div className={`verdict${state === 'good' ? ' is-good' : state === 'bad' ? ' is-bad' : ''}`} aria-live="polite">
+      <Verdict tone={state}>
         <strong>{state === 'good' ? t('Верно') : state === 'bad' ? t('Нужен был другой ход') : side === 'w' ? t('Ход белых') : t('Ход чёрных')}</strong>
-      </div>
+      </Verdict>
       <p className="meta"><span>{t('Решено')} <b>{run.solved}</b></span><span>{t('Ошибок')} <b>{t('{done} из {total}', { done: run.missed.length + (state === 'bad' ? 1 : 0), total: LIVES })}</b></span></p>
     </Workspace>
   )

@@ -4,6 +4,7 @@ import { San } from '../San'
 import Workspace from '../Workspace'
 import { dueItems, itemRecall, lessonRecall, nextDue, type Item, type Recall } from '../due'
 import { newGame, playTrail } from '../game'
+import Rostok, { Verdict } from '../Rostok'
 import { lang, t } from '../i18n'
 import { LESSONS } from '../lessons'
 import { getProgress, recordReview, useProgress } from '../progress'
@@ -84,6 +85,7 @@ function Session() {
   const soon = nextDue(progress)
   return (
     <main className="page empty">
+      <Rostok feeling={queue.length ? 'happy' : 'calm'} />
       <h1>{queue.length ? t('Повторение закончено') : t('Повторение')}</h1>
       <p className="lead">
         {queue.length > 0 && <>{nb(`${t('Повторено:')} ${queue.length} ${plural(queue.length, 'позиция', 'позиции', 'позиций')}.`)} </>}
@@ -193,10 +195,10 @@ export function RecallBoard({ recall, title = recall.title, back, onSource, next
       }
     >
       {recall.name && <p className="variant"><span>{nb(recall.name)}</span></p>}
-      <div className={`verdict${finished && !failed ? ' is-good' : hint ? ' is-bad' : ''}`} aria-live="polite">
+      <Verdict tone={finished && !failed ? 'good' : hint && !other ? 'bad' : null}>
         <strong>{head}</strong>
         <p>{nb(note)}</p>
-      </div>
+      </Verdict>
       {last && notes[step - 1] && step >= recall.start && (
         <p className="recall-note"><b><span className="num">{moveNumber(last)}</span> <San move={last} /></b> {nb(notes[step - 1]!)}</p>
       )}

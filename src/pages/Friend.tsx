@@ -3,6 +3,7 @@ import GameOver from '../GameOver'
 import Workspace from '../Workspace'
 import { ending } from '../ending'
 import { newGame, playTrail } from '../game'
+import Rostok from '../Rostok'
 import { t } from '../i18n'
 import { newMatch, other, replay, scoreOf, ticking, turnOf, type Match, type Time } from '../match'
 import { PHRASES, Session, forgetHost, guestSeat, hostSeat, isCode, linkTo, savedHost, type Phrase, type Seat, type Status } from '../online'
@@ -153,6 +154,7 @@ function Waiting({ code, status, onQuit }: { code: string; status: Status; onQui
   }
   return (
     <main className="page empty">
+      <Rostok feeling="think" />
       <h1>{t('Отправьте ссылку другу')}</h1>
       <p className="lead" aria-live="polite">{nb(PROBLEMS[status] ?? (status === 'waiting' ? t('Ждём соперника. Не закрывайте эту страницу: партия начнётся, когда он откроет ссылку.') : t('Готовим партию…')))}</p>
       <div className="invite">

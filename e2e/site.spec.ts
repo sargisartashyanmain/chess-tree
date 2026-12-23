@@ -164,6 +164,23 @@ test('друг входит по ссылке: ход, фраза и сдача'
   await expect(verdict(page)).toHaveText('Ваш ход')
 })
 
+test('знакомство с сайтом: Росток показывает разделы и ведёт к тесту', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Показать сайт за полминуты' }).click()
+  const tour = page.getByRole('dialog')
+  for (const name of ['Здесь уроки', 'Здесь задачи', 'Здесь играют', 'Здесь ваш путь']) {
+    await expect(tour.getByRole('heading')).toHaveText(name)
+    await expect(tour.locator('.tour-spot')).toBeVisible()
+    await tour.getByRole('button', { name: 'Дальше' }).click()
+  }
+  await expect(tour.getByRole('heading')).toHaveText('Вот и всё')
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(tour).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Показать сайт за полминуты' })).toHaveCount(0)
+})
+
 const PAGES = ['', 'roadmap', 'gambits', 'gambits/evans', 'gambits/evans/map', 'puzzles', 'puzzles/blitz', 'play', 'friend', 'games', 'own', 'vision', 'vision/coords', 'repertoire', 'review', 'board', 'stats', 'settings', 'test']
 for (const theme of ['dark', 'light', 'night', 'book', 'marble']) for (const half of [0, 1])
   test(`доступность страниц, тема ${theme}, часть ${half + 1}`, async ({ page }) => {
@@ -185,12 +202,18 @@ for (const theme of ['dark', 'light', 'night', 'book', 'marble']) for (const hal
 test('на телефоне ничего не вылезает за край', async ({ page }) => {
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 360, height: 740 })
+  // Длинная серия и большой рейтинг занимают в шапке больше всего места.
+  await page.addInitScript(() => {
+    const days = Object.fromEntries(Array.from({ length: 120 }, (_, i) => [new Date(Date.now() - i * 864e5).toLocaleDateString('sv'), { puzzles: 1, lessons: 0, endgames: 0, reviews: 0, games: 0, drills: 0, rating: 2100 }]))
+    localStorage.setItem('chess-trainer', JSON.stringify({ rating: 2100, rated: 50, days }))
+  })
   const wide: string[] = []
   for (const p of PAGES) {
     await page.goto(`/#/${p}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     if (width > 360) wide.push(`${p}: ${width}`)
+    await expect(page.locator('.top-flame')).toHaveText('120')
   }
   expect(wide).toEqual([])
 })

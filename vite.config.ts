@@ -13,7 +13,7 @@ function offline(): Plugin {
     apply: 'build',
     enforce: 'post',
     generateBundle(_, bundle) {
-      const icons = ['manifest.webmanifest', 'icons/192.png', 'icons/512.png', 'icons/180.png']
+      const icons = ['manifest.webmanifest', 'icons/192.png', 'icons/512.png', 'icons/180.png', 'icons/logo.svg']
       const files = Object.keys(bundle).filter((f) => f !== 'index.html' && !f.endsWith('.map')).sort()
       const page = bundle['index.html']
       const version = hash(readFileSync('scripts/sw.js', 'utf8') + files.join() + (page?.type === 'asset' ? page.source : '') + icons.map((f) => hash(readFileSync(`public/${f}`))).join())

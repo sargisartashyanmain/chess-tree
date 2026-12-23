@@ -6,6 +6,7 @@ import { getProgress, recordPuzzle, useProgress } from '../progress'
 import { pickPuzzle, puzzleMoves, type Puzzle } from '../puzzles'
 import { nb } from '../text'
 import { pathKey } from '../tree'
+import Rostok, { Verdict } from '../Rostok'
 import { t } from '../i18n'
 import { playSound, useSound } from '../sound'
 import Badge from '../Badge'
@@ -40,6 +41,7 @@ export default function PuzzleTrainer({ title, pool, back, lesson, mistakes, fir
   if (!puzzle)
     return (
       <main className="page empty">
+        <Rostok feeling={empty ? 'think' : 'happy'} />
         <h1>{title}</h1>
         <p className="lead">{empty ?? t('Нерешённых ошибок нет. Сюда попадают задачи, решённые с ошибкой или подсказкой.')}</p>
         <a className="btn btn-main" href="#/puzzles">{t('Решать задачи')}</a>
@@ -161,10 +163,10 @@ export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следу�
         )
       }
     >
-      <div className={`verdict${finished && !failed ? ' is-good' : lastWrong && !finished ? ' is-bad' : ''}`} aria-live="polite">
+      <Verdict tone={finished && !failed ? 'good' : lastWrong && !finished ? 'bad' : null} feeling={showing || hinted ? 'think' : undefined}>
         <strong>{head}</strong>
         <p>{nb(note)}</p>
-      </div>
+      </Verdict>
       {lastWrong && !finished && <WhyWrong key={lastWrong.lan} move={lastWrong} />}
       <p className="meta">
         <span>{t('Рейтинг')} <b>{progress.rating}</b>{delta !== 0 && <b className={delta > 0 ? 'up' : 'down'}> {delta > 0 ? '+' : '−'}{Math.abs(delta)}</b>}</span>

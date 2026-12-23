@@ -53,6 +53,7 @@ export default function Settings() {
               {Object.entries(LANGS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
             </select>
           </label>
+          <p><a className="btn" href="#/tour">{t('Познакомиться с сайтом')}</a></p>
         </div>
         <Board fen={POSITION} active={false} selected={null} onSelect={() => {}} onMove={() => false} />
       </div>

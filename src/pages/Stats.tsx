@@ -1,6 +1,9 @@
 import { Suspense, lazy, useState } from 'react'
 import { DEFAULT_POSITION } from 'chess.js'
+import Mascot, { type Growth } from '../Mascot'
 import Medal from '../Medal'
+import { DAYS } from '../growth'
+import { measure } from '../path'
 import { achievements, earned } from '../achievements'
 import InstallApp from '../InstallApp'
 import RatingChart from '../RatingChart'
@@ -21,6 +24,7 @@ export default function Stats() {
   const p = useProgress()
   const [card, setCard] = useState(false)
   const awards = achievements(p)
+  const { growth } = measure(p)
   const got = earned(awards).length
   const points = Object.entries(p.days).filter(([, d]) => d.rating > 0).map(([day, d]) => ({ day, rating: d.rating })).sort((a, b) => a.day.localeCompare(b.day))
   const themes = themeStats(p)
@@ -56,6 +60,16 @@ export default function Stats() {
           ))}
         </dl>
       </div>
+
+      <header className="section-head"><h2>{t('Ваш Росток')}</h2></header>
+      <ol className="growth">
+        {([[1, t('Жеребёнок'), t('С него начинают все')], [2, t('Густая грива'), t('Заниматься {n} дней, можно не подряд', { n: DAYS })], [3, t('Цветы'), t('Пройти половину главных тем пути')], [4, t('Крона с яблоками'), t('Пройти все главные темы пути')]] as [Growth, string, string][]).map(([n, name, text]) => (
+          <li key={n} className={n <= growth ? 'is-done' : undefined} aria-current={n === growth ? 'step' : undefined}>
+            <span className="rostok"><Mascot growth={n} feeling={n === growth ? 'happy' : 'calm'} /></span>
+            <span><b>{name}</b>{nb(text)}</span>
+          </li>
+        ))}
+      </ol>
 
       <header className="section-head">
         <h2>{t('Достижения')}</h2>

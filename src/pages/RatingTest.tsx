@@ -3,6 +3,7 @@ import type { Move } from 'chess.js'
 import Workspace from '../Workspace'
 import { STAGES, stageFor } from '../data/roadmap'
 import { newGame, playTrail } from '../game'
+import Rostok, { Verdict } from '../Rostok'
 import { t } from '../i18n'
 import { recordTest, useProgress } from '../progress'
 import { PUZZLES, puzzleMoves, type Puzzle } from '../puzzles'
@@ -38,6 +39,7 @@ export default function RatingTest() {
     const names: Record<Phase, string> = { opening: t('Дебют'), middlegame: t('Миттельшпиль'), endgame: t('Эндшпиль') }
     return (
       <main className="page test-result">
+        <Rostok feeling="happy" />
         <h1>{t('Ваш рейтинг: {rating}', { rating: test.rating })}</h1>
         <p className="lead">{nb(t('Скорее всего, он лежит между {from} и {to}. Решено {solved} из {total}.', { from: test.rating - test.error, to: test.rating + test.error, solved: test.solved, total: TEST_LENGTH }))}</p>
         <dl className="result-list">
@@ -64,6 +66,7 @@ export default function RatingTest() {
 
   return (
     <main className="page test-start">
+      <Rostok />
       <h1>{t('Узнайте свой рейтинг')}</h1>
       <p className="lead">{nb(t('{n} задач, которые подстраиваются под вас: решили — следующая сложнее, ошиблись — легче. В конце сайт покажет рейтинг, ваш этап и что тренировать.', { n: TEST_LENGTH }))}</p>
       <ul className="rules">
@@ -118,10 +121,10 @@ function Question({ puzzle, answers, onAnswer }: { puzzle: Puzzle; answers: Answ
       onMove={onMove}
       controls={<button className="btn" disabled={!yours} onClick={() => setResult(false)}>{t('Не знаю')}</button>}
     >
-      <div className={`verdict${result === null ? '' : result ? ' is-good' : ' is-bad'}`} aria-live="polite">
+      <Verdict tone={result === null ? null : result ? 'good' : 'bad'}>
         <strong>{result === null ? (side === 'w' ? t('Ход белых') : t('Ход чёрных')) : result ? t('Верно') : t('Мимо')}</strong>
         <p>{result === null ? t('Найдите лучший ход.') : t('Подбираем следующую задачу.')}</p>
-      </div>
+      </Verdict>
       <ol className="dots" aria-label={t('Ответы')}>
         {Array.from({ length: TEST_LENGTH }, (_, i) => <li key={i} className={i < answers.length ? (answers[i].ok ? 'is-good' : 'is-bad') : i === answers.length ? 'is-now' : ''} />)}
       </ol>

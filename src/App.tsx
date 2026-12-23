@@ -3,6 +3,9 @@ import { Icon } from './Icon'
 import { startLook } from './look'
 import { LANGS, lang, setLanguage, t, type Lang } from './i18n'
 import { useProgress } from './progress'
+import Flame from './Flame'
+import Rostok from './Rostok'
+import { dayKey, streak } from './schedule'
 import Unlocked from './Unlocked'
 import { beforeRoute, useRoute } from './router'
 import { playSound, setSound, soundOn } from './sound'
@@ -61,6 +64,7 @@ class Failure extends Component<{ children: ReactNode }, { failed: boolean }> {
     if (!this.state.failed) return this.props.children
     return (
       <main className="page empty">
+        <Rostok feeling="sad" />
         <h1>{t('Страница не открылась')}</h1>
         <p className="lead">{t('Проверьте интернет и попробуйте ещё раз. Прогресс сохранён.')}</p>
         <button className="btn btn-main btn-big" onClick={() => location.reload()}>{t('Обновить страницу')}</button>
@@ -88,7 +92,9 @@ function SoundButton() {
 
 export default function App() {
   const route = useRoute()
-  const { rating } = useProgress()
+  const { rating, days } = useProgress()
+  const row = streak(days, dayKey())
+  const flame = t('Дней подряд: {n}', { n: row })
   const path = route.join('/')
   const [searching, setSearching] = useState(false)
   useEffect(() => {
@@ -113,7 +119,7 @@ export default function App() {
     <>
       <header className="top">
         <a className="brand" href="#/">
-          <Icon name="gambits" />
+          <img src="./icons/logo.svg" alt="" width="36" height="36" />
           {t('Дерево ходов')}
         </a>
         <nav aria-label={t('Разделы')}>
@@ -122,6 +128,7 @@ export default function App() {
           ))}
         </nav>
         <div className="top-tools">
+          {row > 0 && <a className="top-flame" href="#/stats" title={flame} aria-label={flame}><Flame days={row} lit={Boolean(days[dayKey()])} />{row}</a>}
           <a className="top-rating" href="#/stats" title={t('Мои результаты')}>{t('Рейтинг')} <b>{rating}</b></a>
           <button className="tool" title={t('Поиск, Ctrl+K')} aria-label={t('Поиск')} aria-keyshortcuts="Control+K" onClick={() => setSearching(true)}><Icon name="search" /></button>
           <SoundButton />
