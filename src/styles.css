@@ -605,3 +605,16 @@ textarea { display: block; width: 100%; resize: vertical; }
   /* Высота постоянная: иначе дерево прыгает под указателем, когда меняется пояснение. */
   .note-space { height: 10.5rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--seam) transparent; }
 }
+
+/* Игра с другом */
+.fine { max-width: 60ch; margin-top: 32px; }
+.invite { display: flex; flex-wrap: wrap; gap: 10px; max-width: 760px; margin: 24px 0; }
+.invite input { flex: 1 1 320px; min-width: 0; text-overflow: ellipsis; }
+.duel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.duel > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 14px; border-radius: 8px; background: var(--cloth); color: var(--muted); }
+.duel b { font-family: var(--serif); font-size: 1.75rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.duel .is-on { background: var(--beech); color: var(--ink); }
+.duel .is-low:not(.is-on) b { color: var(--bad); }
+.duel .is-low.is-on { background: var(--bad); }
+.offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.offer span { display: flex; gap: 8px; }

@@ -3,6 +3,7 @@ import { Chess, DEFAULT_POSITION, type Move } from 'chess.js'
 import Diagram from '../Diagram'
 import GameReview from '../GameReview'
 import Workspace from '../Workspace'
+import { ending } from '../ending'
 import { levelMove } from '../engine'
 import { goToTrail, newGame, playTrail } from '../game'
 import { t } from '../i18n'
@@ -10,7 +11,7 @@ import { LESSONS, openingMoves } from '../lessons'
 import { LEVELS, levelFor } from '../levels'
 import { getProgress, recordGame, useProgress } from '../progress'
 import { pathMoves, pathOf } from '../repertoire'
-import type { Outcome, Side } from '../state'
+import type { Side } from '../state'
 import { nb } from '../text'
 import { useOwnMove } from '../OwnMove'
 import { useSound } from '../sound'
@@ -114,20 +115,12 @@ export default function Play({ opening = '' }: { opening?: string }) {
       </div>
       <p className="meta footer">
         {games.length > 0 && <span>{t('Сыграно партий: {n}, побед: {wins}', { n: games.length, wins: games.filter((g) => g.result === 'win').length })}</span>}
+        <a href="#/friend">{t('Игра с другом')}</a>
         <a href="#/games">{t('Разбор своих партий')}</a>
         <a href="#/board">{t('Свободная доска')}</a>
       </p>
     </main>
   )
-}
-
-function ending(chess: Chess, side: Side): { result: Outcome; text: string } | null {
-  if (chess.isCheckmate()) return chess.turn() === side ? { result: 'loss', text: t('Вам поставили мат.') } : { result: 'win', text: t('Мат на доске.') }
-  if (chess.isStalemate()) return { result: 'draw', text: t('Пат.') }
-  if (chess.isInsufficientMaterial()) return { result: 'draw', text: t('Материала для мата не осталось.') }
-  if (chess.isThreefoldRepetition()) return { result: 'draw', text: t('Позиция повторилась трижды.') }
-  if (chess.isDraw()) return { result: 'draw', text: t('Прошло 50 ходов без взятий и ходов пешек.') }
-  return null
 }
 
 function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {

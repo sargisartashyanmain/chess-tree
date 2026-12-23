@@ -41,6 +41,7 @@ function Demo({ lesson, at }: { lesson: Lesson; at: number }) {
 
 const modes: [string, IconName, string, string][] = [
   ['#/play', 'play', t('Партия с компьютером'), t('Соперник вашего уровня, после партии разбор')],
+  ['#/friend', 'friend', t('Игра с другом'), t('По ссылке, без регистрации')],
   ['#/games', 'games', t('Разбор своих партий'), t('С Lichess, Chess.com или из файла')],
   ['#/puzzles/blitz', 'clock', t('Задачи на время'), t('Сколько решите за 3 минуты')],
   ['#/repertoire', 'tree', t('Мой репертуар'), t('Свои варианты и заметки, импорт PGN')],

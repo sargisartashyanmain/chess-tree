@@ -2,13 +2,14 @@
 
 **English** · [Русский](README.ru.md) · [Español](README.es.md)
 
-A chess trainer that runs entirely in the browser. No account, no server: progress stays in the browser, and a username goes only to the games site you pick.
+A chess trainer that runs entirely in the browser. No account, no server: progress stays in the browser, and a username goes only to the games site you pick. The one exception is playing a friend: PeerJS and Google servers help the two browsers find each other.
 
 - **Roadmap**: what to learn at each rating, in the spirit of roadmap.sh, with progress marks.
 - **Rating test**: 14 adaptive puzzles give a rating and a starting point.
 - **Openings**: the Italian, Sicilian, French and Caro-Kann plus 9 gambits, with every move explained, the opponent’s replies and a map of all lines.
 - **Daily plan and spaced review**: lines you studied and puzzles you missed come back after 1, 3, 7, 16, 35 and 90 days, and you play them from memory.
 - **Game against the computer**: 7 levels, from the usual position or from any opening, with analysis afterwards.
+- **Play a friend by link**, with clocks, draw offers, rematches and analysis. The browsers connect directly through [PeerJS](https://peerjs.com) (MIT); the site has no server of its own.
 - **Analysis of your own games** from Lichess, Chess.com or a PGN: mistakes and the move where theory ended.
 - **Your own repertoire**: lines and notes, PGN import and export.
 - **Middlegame and endgame**: annotated examples, then practice, including endgames against the computer.

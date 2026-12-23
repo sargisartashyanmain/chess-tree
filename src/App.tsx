@@ -5,6 +5,7 @@ import { LANGS, lang, setLanguage, t, type Lang } from './i18n'
 import { LESSONS } from './lessons'
 import Blitz from './pages/Blitz'
 import EndgameTrainer from './pages/EndgameTrainer'
+import Friend from './pages/Friend'
 import FreeBoard from './pages/FreeBoard'
 import Games from './pages/Games'
 import Home from './pages/Home'
@@ -43,6 +44,7 @@ function Page({ route: [section, id, sub] }: { route: string[] }) {
   if (section === 'review') return <ReviewPage lessonId={id} chapterId={sub} />
   if (section === 'stats') return <Stats />
   if (section === 'play') return <Play opening={id} />
+  if (section === 'friend') return <Friend code={id} />
   if (section === 'games') return <Games />
   if (section === 'repertoire') return <RepertoirePage side={id === 'b' ? 'b' : 'w'} />
   if (section === 'board') return <FreeBoard />
@@ -67,7 +69,7 @@ function WeakThemes() {
 
 const TITLES: Record<string, string> = {
   test: t('Узнать свой рейтинг'), review: t('Повторение'), stats: t('Мои результаты'), games: t('Разбор своих партий'),
-  repertoire: t('Мой репертуар'), board: t('Свободная доска'), mistakes: t('Ошибки'),
+  friend: t('Игра с другом'), repertoire: t('Мой репертуар'), board: t('Свободная доска'), mistakes: t('Ошибки'),
 }
 
 function SoundButton() {
@@ -101,7 +103,7 @@ export default function App() {
         </a>
         <nav aria-label={t('Разделы')}>
           {NAV.map(([key, name]) => (
-            <a key={key} href={`#/${key}`} aria-current={route[0] === key ? 'page' : undefined} className={key === 'roadmap' ? 'only-wide' : undefined}><Icon name={key} />{name}</a>
+            <a key={key} href={`#/${key}`} aria-current={(route[0] === 'friend' ? 'play' : route[0]) === key ? 'page' : undefined} className={key === 'roadmap' ? 'only-wide' : undefined}><Icon name={key} />{name}</a>
           ))}
         </nav>
         <div className="top-tools">
