@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import Diagram from '../Diagram'
 import { ENDGAMES } from '../data/endgames'
 import { GAMBITS } from '../data/gambits'
+import { OPENINGS } from '../data/openings'
 import { ENDGAME, MIDDLEGAME } from '../data/themes'
 import { LESSONS, diagram, solved, studied } from '../lessons'
 import { useProgress } from '../progress'
@@ -48,10 +49,17 @@ function Page({ title, lead, children }: { title: string; lead: string; children
 }
 
 export const GambitList = () => (
-  <Page title={t('Гамбиты')} lead={t('В уроке каждый ход показан и объяснён, разобраны и другие ответы соперника. Задачи взяты из партий, где играли этот гамбит.')}>
-    <h2>{t('За белых')}</h2>
+  <Page title={t('Дебюты')} lead={t('В уроке каждый ход показан и объяснён, разобраны и другие ответы соперника. Задачи взяты из партий, где играли этот дебют.')}>
+    <p className="pages-links">
+      <a className="btn" href="#/repertoire">{t('Мой репертуар')}</a>
+      <a className="btn" href="#/review">{t('Повторение')}</a>
+      <a className="btn" href="#/games">{t('Разбор своих партий')}</a>
+    </p>
+    <h2>{t('Обычные дебюты')}</h2>
+    <Cards ids={OPENINGS.map((g) => g.id)} />
+    <h2>{t('Гамбиты за белых')}</h2>
     <Cards ids={GAMBITS.filter((g) => g.side === 'w').map((g) => g.id)} />
-    <h2>{t('За чёрных')}</h2>
+    <h2>{t('Гамбиты за чёрных')}</h2>
     <Cards ids={GAMBITS.filter((g) => g.side === 'b').map((g) => g.id)} />
   </Page>
 )

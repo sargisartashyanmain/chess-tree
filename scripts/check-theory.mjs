@@ -2,7 +2,9 @@
 import { createRequire } from 'node:module'
 import { Chess } from 'chess.js'
 import { GAMBITS } from '../src/data/gambits.ts'
+import { OPENINGS } from '../src/data/openings.ts'
 import { THEORY } from '../src/data/theory.ts'
+for (const o of OPENINGS) THEORY[o.id] = o.lines
 let on = () => {}
 const sf = createRequire(import.meta.url)('stockfish')('lite-single', (l) => on(l))
 await new Promise((r) => setTimeout(r, 1500))
@@ -27,7 +29,7 @@ async function ev(fen) {
 }
 const only = process.argv[2]
 const shared = new Set(['french','caro','scandinavian','alekhine','pirc','sicilian','petrov','philidor'])
-for (const g of GAMBITS) {
+for (const g of [...GAMBITS, ...OPENINGS.map((o) => ({ ...o, lines: [] }))]) {
   if (only && !only.split(',').includes(g.id)) continue
   const known = new Set()
   for (const l of [...g.lines, ...THEORY[g.id]]) {

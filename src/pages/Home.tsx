@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import Diagram from '../Diagram'
+import { Icon, type IconName } from '../Icon'
 import { San } from '../San'
 import { ENDGAMES } from '../data/endgames'
 import { GAMBITS } from '../data/gambits'
+import { OPENINGS } from '../data/openings'
 import { STAGES, stageFor } from '../data/roadmap'
 import { ENDGAME, MIDDLEGAME } from '../data/themes'
 import { LESSONS, chapterKey, solved, studied, type Lesson } from '../lessons'
-import { resetProgress, useProgress } from '../progress'
+import { useProgress } from '../progress'
+import { dailyPlan } from '../plan'
+import { dayKey, streak } from '../schedule'
+import { days } from './Stats'
 import { PUZZLES, byTheme } from '../puzzles'
 import { href } from '../router'
 import { nb } from '../text'
@@ -34,23 +39,30 @@ function Demo({ lesson, at }: { lesson: Lesson; at: number }) {
   )
 }
 
+const modes: [string, IconName, string, string][] = [
+  ['#/play', 'play', t('Партия с компьютером'), t('Соперник вашего уровня, после партии разбор')],
+  ['#/games', 'games', t('Разбор своих партий'), t('С Lichess, Chess.com или из файла')],
+  ['#/puzzles/blitz', 'clock', t('Задачи на время'), t('Сколько решите за 3 минуты')],
+  ['#/repertoire', 'tree', t('Мой репертуар'), t('Свои варианты и заметки, импорт PGN')],
+]
+
 export default function Home() {
   const p = useProgress()
   const failed = PUZZLES.filter((x) => p.puzzles[x.id] === 'fail').length
   const right = PUZZLES.filter((x) => p.puzzles[x.id] === 'ok').length
-  const started = p.rated > 0 || Object.keys(p.lessons).length > 0 || Object.keys(p.endgames).length > 0
+  const started = p.rated > 0 || Object.keys(p.lessons).length > 0 || Object.keys(p.endgames).length > 0 || Object.keys(p.days).length > 0
 
   const sections = [
-    { to: 'gambits', name: t('Гамбиты'), all: t('Все гамбиты'), ids: GAMBITS.map((g) => g.id) },
+    { to: 'gambits', name: t('Дебюты'), all: t('Все дебюты'), ids: [...GAMBITS, ...OPENINGS].map((g) => g.id) },
     { to: 'middlegame', name: t('Миттельшпиль'), all: t('Все приёмы'), ids: MIDDLEGAME.map((t) => t.id) },
     { to: 'endgame', name: t('Эндшпиль'), all: t('Все окончания'), ids: [...ENDGAMES.map((e) => e.id), ...ENDGAME.map((t) => t.id)] },
   ].map((s) => {
-    const left = (id: string) => {
+    const unfinished = (id: string) => {
       const l = LESSONS[id]
       return studied(p, id) < l.keys.length || (l.tasks ? solved(p, l.tasks) < byTheme(l.tasks).length : !p.endgames[id])
     }
     const total = s.ids.reduce((n, id) => n + LESSONS[id].keys.length, 0)
-    return { ...s, total, done: s.ids.reduce((n, id) => n + studied(p, id), 0), next: [...s.ids.filter(left), ...s.ids.filter((id) => !left(id))].slice(0, 4) }
+    return { ...s, total, done: s.ids.reduce((n, id) => n + studied(p, id), 0), next: [...s.ids.filter(unfinished), ...s.ids.filter((id) => !unfinished(id))].slice(0, 4) }
   })
 
   // Продолжаем начатый урок, а если такого нет — первый неизученный.
@@ -59,25 +71,60 @@ export default function Home() {
   const lesson = LESSONS[open.find((id) => studied(p, id) > 0) ?? open[0] ?? ids[0]]
   const at = Math.max(0, lesson.chapters.findIndex((c) => !p.lessons[chapterKey(lesson, c)]))
 
+  const plan = dailyPlan(p)
+  const left = plan.filter((x) => x.done < x.goal)
+  const row = streak(p.days, dayKey())
+
   return (
     <main className="page home">
       <section className="hero">
         <div>
-          <h1>{t('Шахматы ход за ходом')}</h1>
-          <p className="lead">{nb(t('Каждый ход урока показан и объяснён. Дальше — задачи из настоящих партий и окончания против компьютера.'))}</p>
-          <div className="hero-links">
-            <a className="btn btn-main btn-big" href={href(lesson.section, lesson.id)}>{studied(p, lesson.id) > 0 ? t('Продолжить') : t('Начать')}: {lesson.name}</a>
-            {p.test || p.rated > 0 ? <a className="btn btn-big" href={href('puzzlest(')}>{t('Решать задачи')}</a> : <a className="btn btn-big" href={href(')test')}>{t('Узнать свой рейтинг')}</a>}
-          </div>
+          {started ? (
+            <>
+              <h1>{left.length ? t('План на сегодня') : t('План на сегодня выполнен')}</h1>
+              <p className="lead">
+                {left.length ? nb(t('Минут на 15.')) : nb(t('Можно заниматься дальше или вернуться завтра.'))}{' '}
+                {row > 0 && nb(`${t('Занимаетесь подряд:')} ${days(row)}.`)}
+              </p>
+              <ol className="plan">
+                {plan.map((x) => {
+                  const done = x.done >= x.goal
+                  return (
+                    <li key={x.id}>
+                      <a href={x.href} className={done ? 'is-done' : x === left[0] ? 'is-next' : undefined}>
+                        <span className="plan-mark" aria-hidden="true">{done && <Icon name="check" />}</span>
+                        <span><b>{x.name}</b>{nb(x.detail)}</span>
+                        <small>{done ? t('готово') : t('{done} из {total}', { done: x.done, total: x.goal })}</small>
+                      </a>
+                    </li>
+                  )
+                })}
+              </ol>
+            </>
+          ) : (
+            <>
+              <h1>{t('Шахматы ход за ходом')}</h1>
+              <p className="lead">{nb(t('Каждый ход урока показан и объяснён. Дальше — задачи из настоящих партий и окончания против компьютера.'))}</p>
+              <div className="hero-links">
+                <a className="btn btn-main btn-big" href={href(lesson.section, lesson.id)}>{t('Начать')}: {lesson.name}</a>
+                <a className="btn btn-big" href={href('test')}>{t('Узнать свой рейтинг')}</a>
+              </div>
+            </>
+          )}
           <p className="meta">
-            <span>{t('Рейтинг')} <b>{p.rating}</b></span>
             <span>{t('Решено задач: {done} из {total}', { done: right, total: PUZZLES.length })}</span>
-            <a href={href('board')}>{t('Свободная доска')}</a>
             {failed > 0 && <a href={href('mistakes')}>{t('Повторить ошибки: {n}', { n: failed })}</a>}
+            <a href={href('stats')}>{t('Мои результаты')}</a>
           </p>
         </div>
         <Demo key={`${lesson.id}${at}`} lesson={lesson} at={at} />
       </section>
+
+      <ul className="modes">
+        {modes.map(([to, icon, name, text]) => (
+          <li key={to}><a href={to}><Icon name={icon} /><span><b>{name}</b>{nb(text)}</span></a></li>
+        ))}
+      </ul>
 
       <a className="home-road" href={href('roadmap')}>
         <span><b>{t('Путь шахматиста')}</b>{nb(t(stageFor(p.rating).text))}</span>
@@ -97,11 +144,7 @@ export default function Home() {
 
       <p className="meta footer">
         <span>{nb(t('Прогресс хранится в этом браузере.'))}</span>
-        {started && (
-          <button className="link" onClick={() => window.confirm(t('Стереть рейтинг и весь прогресс? Вернуть их не получится.')) && resetProgress()}>
-            {t('Стереть прогресс')}
-          </button>
-        )}
+        <a href={href('stats')}>{t('Перенести или установить на телефон')}</a>
       </p>
     </main>
   )

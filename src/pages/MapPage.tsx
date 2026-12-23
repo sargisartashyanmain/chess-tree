@@ -3,6 +3,7 @@ import Diagram from '../Diagram'
 import { Icon } from '../Icon'
 import { San } from '../San'
 import { GAMBITS } from '../data/gambits'
+import { OPENINGS } from '../data/openings'
 import { t } from '../i18n'
 import { LESSONS, chapterKey, diagram, type Lesson } from '../lessons'
 import { NODE_H, openingMap, type MapNode } from '../openingMap'
@@ -42,9 +43,9 @@ export default function MapPage({ lesson }: { lesson: Lesson }) {
         <a className="back" href={href('gambits', lesson.id)}><Icon name="back" />{t('К уроку')}</a>
         <h1>{t('Карта дебюта')}</h1>
         <label>
-          <span className="sr-only">{t('Гамбит')}</span>
+          <span className="sr-only">{t('Дебют')}</span>
           <select value={lesson.id} onChange={(e) => (location.hash = href('gambits', e.target.value, 'map'))}>
-            {GAMBITS.map((g) => <option key={g.id} value={g.id}>{LESSONS[g.id].name}</option>)}
+            {[...OPENINGS, ...GAMBITS].map((g) => <option key={g.id} value={g.id}>{LESSONS[g.id].name}</option>)}
           </select>
         </label>
         <p className="map-count">{t('изучено {done} из {total}', { done: known, total: lesson.chapters.length })}</p>
@@ -54,7 +55,7 @@ export default function MapPage({ lesson }: { lesson: Lesson }) {
         className="map-pane"
         ref={pane}
         tabIndex={0}
-        aria-label={t('Все варианты гамбита')}
+        aria-label={t('Все варианты дебюта')}
         onPointerDown={(e) => {
           if (e.pointerType !== 'mouse' || e.button !== 0 || (e.target as Element).closest('a')) return
           drag.current = { x: e.clientX, y: e.clientY, left: pane.current!.scrollLeft, top: pane.current!.scrollTop }

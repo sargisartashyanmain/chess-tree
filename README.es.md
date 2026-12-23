@@ -2,13 +2,19 @@
 
 [English](README.md) · [Русский](README.ru.md) · **Español**
 
-Un entrenador de ajedrez que funciona por completo en el navegador, sin registro ni servidor.
+Un entrenador de ajedrez que funciona por completo en el navegador, sin registro ni servidor. El progreso se queda en el navegador y tu usuario solo se envía al sitio de partidas que elijas.
 
 - **Ruta**: qué aprender en cada nivel, al estilo de roadmap.sh, con marcas de progreso.
 - **Prueba de nivel**: 14 ejercicios que se adaptan a tus respuestas y muestran por dónde empezar.
-- **Gambitos**: 9 gambitos con cada jugada explicada, respuestas del rival y un mapa de todas las variantes.
+- **Aperturas**: Italiana, Siciliana, Francesa y Caro-Kann, además de 9 gambitos, con cada jugada explicada, respuestas del rival y un mapa de todas las variantes.
+- **Plan diario y repaso**: las variantes estudiadas y los ejercicios fallados vuelven tras 1, 3, 7, 16, 35 y 90 días, y las variantes se juegan de memoria.
+- **Partida contra el ordenador**: 7 niveles, desde la posición inicial o desde cualquier apertura, con análisis al terminar.
+- **Análisis de tus partidas** de Lichess, Chess.com o un PGN: los errores y la jugada en la que acabó la teoría.
+- **Tu repertorio**: variantes y notas, importación y exportación de PGN.
 - **Medio juego y finales**: ejemplos comentados y luego práctica, también contra el ordenador.
-- **935 ejercicios** de partidas reales, según tu nivel.
+- **1031 ejercicios** de partidas reales, según tu nivel, y un modo de 3 minutos.
+- **Resultados**: gráfica de puntuación, temas débiles y traslado del progreso en un archivo.
+- **Funciona sin internet** y se instala en el móvil como una aplicación.
 - **Dibujo en el tablero**: con el botón derecho o con el lápiz en pantallas táctiles.
 - **Idiomas**: ruso, inglés y español.
 

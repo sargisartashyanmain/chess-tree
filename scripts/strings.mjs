@@ -4,6 +4,7 @@ import path from 'node:path'
 import { ENDGAMES } from '../src/data/endgames.ts'
 import { EXAMPLES } from '../src/data/examples.ts'
 import { GAMBITS } from '../src/data/gambits.ts'
+import { OPENINGS } from '../src/data/openings.ts'
 import { STAGES, topics } from '../src/data/roadmap.ts'
 import { GROUPS, MAIN, THEORY } from '../src/data/theory.ts'
 import { ENDGAME, MIDDLEGAME } from '../src/data/themes.ts'
@@ -26,6 +27,7 @@ export function strings(root) {
   const endgames = ENDGAMES.flatMap((e) => [e.name, e.tip, ...e.lessons.flatMap((l) => [l.name, ...notes(l.moves)])])
   const examples = Object.values(EXAMPLES).flat().flatMap((e) => [e.name, e.setup, ...e.notes])
   const gambits = GAMBITS.flatMap((g) => [g.name, g.idea, g.white, g.black, g.beware, ...g.lines.flatMap((l) => [l.name, MAIN[`${g.id}/${l.id}`][1], ...notes(l.moves)])])
+  const openings = OPENINGS.flatMap((g) => [g.name, g.idea, g.white, g.black, g.beware, ...g.lines.flatMap((l) => [l.name, l.answer, ...notes(l.moves)])])
   const theory = [...GROUPS.map((g) => g.name), ...GAMBITS.flatMap((g) => THEORY[g.id].flatMap((l) => [l.name, l.answer, ...notes(l.moves)]))]
-  return [...new Set([ui, road, themes, endgames, examples, gambits, theory].flat().filter((x) => x && /[а-яё]/i.test(x)))]
+  return [...new Set([ui, road, themes, endgames, examples, gambits, openings, theory].flat().filter((x) => x && /[а-яё]/i.test(x)))]
 }

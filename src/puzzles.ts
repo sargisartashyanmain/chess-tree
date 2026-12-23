@@ -2,7 +2,7 @@ import { Chess, type Move } from 'chess.js'
 import gambitData from './data/gambit-puzzles.json'
 import data from './data/puzzles.json'
 import { EXAMPLES } from './data/examples'
-import type { Progress } from './progress'
+import type { Progress } from './state'
 
 export interface Puzzle {
   id: string

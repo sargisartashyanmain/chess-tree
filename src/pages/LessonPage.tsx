@@ -10,18 +10,19 @@ import { GROUPS } from '../data/theory'
 import { boardKey } from '../drawing'
 import { goToTrail, playTrail } from '../game'
 import { branchName, chapterKey, fork, lessonTree, type Lesson } from '../lessons'
-import { recordLesson, useProgress } from '../progress'
+import { recordLesson, setRepertoire, useProgress } from '../progress'
+import { addLine, pathOf } from '../repertoire'
 import { href } from '../router'
 import { nb } from '../text'
 import { moveNumber } from '../tree'
 import { t } from '../i18n'
 
 type Tab = 'answers' | 'tree' | 'notes'
-const BACK = { gambits: t('Гамбиты'), middlegame: t('Миттельшпиль'), endgame: t('Эндшпиль') }
+const BACK = { gambits: t('Дебюты'), middlegame: t('Миттельшпиль'), endgame: t('Эндшпиль') }
 
 /** Урок: ходы показываются и объясняются, угадывать ничего не нужно. */
 export default function LessonPage({ lesson, chapterId }: { lesson: Lesson; chapterId?: string }) {
-  const { lessons } = useProgress()
+  const { lessons, repertoire } = useProgress()
   // Адрес может вести сразу к варианту: так открывают урок с карты дебюта.
   const wanted = Math.max(0, lesson.chapters.findIndex((c) => c.id === chapterId))
   const [index, setIndex] = useState(wanted)
@@ -219,6 +220,17 @@ export default function LessonPage({ lesson, chapterId }: { lesson: Lesson; chap
         {last && <strong><span className="num">{moveNumber(last)}</span> <San move={last} /></strong>}
         {off.length ? <Analysis move={off.at(-1)!} side={chapter.side} onReply={play} /> : <p>{note ? nb(note) : ''}</p>}
       </div>
+      {gambit && (
+        <p className="meta">
+          <a href={href('review', lesson.id, chapter.id)}>{t('Сыграть по памяти')}</a>
+          <a href={href('play', lesson.id)}>{t('Партия с компьютером')}</a>
+          {pathOf(moves) in repertoire[chapter.side] ? (
+            <a href={href('repertoire', chapter.side)}>{t('В моём репертуаре')}</a>
+          ) : (
+            <button className="link" onClick={() => setRepertoire(chapter.side, addLine(repertoire[chapter.side], moves, notes))}>{t('Добавить в репертуар')}</button>
+          )}
+        </p>
+      )}
       <p className="meta">
         {!off.length && <span>{nb(t('Любой другой ход сделайте на доске: движок его разберёт.'))}</span>}
         {!(atEnd && index + 1 === lesson.chapters.length) && <a href={href(lesson.section, lesson.id, 'practice')}>{practice}</a>}

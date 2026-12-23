@@ -16,21 +16,25 @@ interface Props {
   lesson?: string
   /** Предлагать только задачи с ошибками, пока они не кончатся. */
   mistakes?: boolean
+  /** С какой задачи начать. */
+  first?: Puzzle
+  /** Что сказать, если задач нет. */
+  empty?: string
 }
 
-export default function PuzzleTrainer({ title, pool, back, lesson, mistakes }: Props) {
+export default function PuzzleTrainer({ title, pool, back, lesson, mistakes, first, empty }: Props) {
   function pick(skip?: string) {
     const p = getProgress()
     return pickPuzzle(mistakes ? pool.filter((x) => p.puzzles[x.id] === 'fail') : pool, p, skip)
   }
-  const [puzzle, setPuzzle] = useState(() => pick())
+  const [puzzle, setPuzzle] = useState(() => first ?? pick())
   const [round, setRound] = useState(0)
 
   if (!puzzle)
     return (
       <main className="page empty">
         <h1>{title}</h1>
-        <p className="lead">{t('Нерешённых ошибок нет. Сюда попадают задачи, решённые с ошибкой или подсказкой.')}</p>
+        <p className="lead">{empty ?? t('Нерешённых ошибок нет. Сюда попадают задачи, решённые с ошибкой или подсказкой.')}</p>
         <a className="btn btn-main" href="#/puzzles">{t('Решать задачи')}</a>
       </main>
     )
@@ -50,13 +54,15 @@ export default function PuzzleTrainer({ title, pool, back, lesson, mistakes }: P
   )
 }
 
-interface SolverProps extends Omit<Props, 'pool' | 'mistakes'> {
+interface SolverProps extends Pick<Props, 'title' | 'back' | 'lesson'> {
   puzzle: Puzzle
+  /** Надпись на кнопке после решения. */
+  nextLabel?: string
   onNext: () => void
   onRetry: () => void
 }
 
-function Solver({ title, puzzle, back, lesson, onNext, onRetry }: SolverProps) {
+export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следующая задача'), onNext, onRetry }: SolverProps) {
   const progress = useProgress()
   const moves = useMemo(() => puzzleMoves(puzzle), [puzzle])
   const [game, setGame] = useState(() => newGame(puzzle.before))
@@ -134,7 +140,7 @@ function Solver({ title, puzzle, back, lesson, onNext, onRetry }: SolverProps) {
         finished ? (
           <>
             <button className="btn" onClick={onRetry}>{t('Решить ещё раз')}</button>
-            <button className="btn btn-main" autoFocus onClick={onNext}>{t('Следующая задача')}</button>
+            <button className="btn btn-main" autoFocus onClick={onNext}>{nextLabel}</button>
           </>
         ) : (
           <>
@@ -152,6 +158,7 @@ function Solver({ title, puzzle, back, lesson, onNext, onRetry }: SolverProps) {
       <p className="meta">
         <span>{t('Рейтинг')} <b>{progress.rating}</b>{delta !== 0 && <b className={delta > 0 ? 'up' : 'down'}> {delta > 0 ? '+' : '−'}{Math.abs(delta)}</b>}</span>
         {finished && <span>{t('Сложность')} <b>{puzzle.rating}</b></span>}
+        {!finished && <a href="#/puzzles/blitz">{t('Задачи на время')}</a>}
         {lesson && <a href={lesson}>{t('Открыть урок')}</a>}
         {finished && <a href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer">{t('Задача на Lichess')}</a>}
       </p>

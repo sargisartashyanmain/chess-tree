@@ -10,6 +10,11 @@ const PATHS = {
   map: 'M4 12h4M8 12c5 0 3-7 8-7h4M8 12h12M8 12c5 0 3 7 8 7h4',
   roadmap: 'M12 3v18M12 6h7M12 12H5M12 18h7',
   close: 'M6 6l12 12M18 6L6 18',
+  play: 'M9 11a3 3 0 1 1 6 0M8 21h8l-1.500-7h-5zM6 21h12M9 14h6',
+  games: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3',
+  clock: 'M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9v4l3 2M9 2h6',
+  tree: 'M12 21V8M12 13c-5 0-6-2-6-5M12 11c5 0 6-2 6-5M12 8V3',
+  check: 'M5 12.500l4.500 4.500L19 7.500',
   board: 'M4 4h16v16H4zM12 4v16M4 12h16',
 }
 export type IconName = keyof typeof PATHS

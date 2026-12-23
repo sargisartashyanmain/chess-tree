@@ -1,36 +1,14 @@
 import { useSyncExternalStore } from 'react'
+import { dayKey, nextReview } from './schedule'
+import { EMPTY, clean, type Day, type Mark, type Outcome, type Progress, type Repertoire, type Side, type TestResult } from './state'
 
-export interface Progress {
-  rating: number
-  /** Сколько задач повлияло на рейтинг. */
-  rated: number
-  /** ok — решена без ошибок, fail — с ошибкой или подсказкой. */
-  puzzles: Record<string, 'ok' | 'fail'>
-  /** Изученные части уроков. */
-  lessons: Record<string, true>
-  endgames: Record<string, true>
-  /** Результат последнего теста рейтинга. */
-  test: TestResult | null
-  /** Отметки пути, поставленные вручную. */
-  marks: Record<string, Mark>
-}
-
-export type Mark = 'done' | 'learning' | 'skip'
-export interface TestResult {
-  rating: number
-  /** Половина вероятного разброса. */
-  error: number
-  solved: number
-  /** Стадия, где ответы слабее остальных. */
-  weak: 'opening' | 'middlegame' | 'endgame' | null
-}
+export type { Mark, Progress, TestResult }
 
 const KEY = 'chess-trainer'
-const EMPTY: Progress = { rating: 1200, rated: 0, puzzles: {}, lessons: {}, endgames: {}, test: null, marks: {} }
 
 function load(): Progress {
   try {
-    return { ...EMPTY, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    return clean(JSON.parse(localStorage.getItem(KEY) ?? '{}'))
   } catch {
     return EMPTY
   }
@@ -62,36 +40,84 @@ export const useProgress = () =>
     return () => listeners.delete(l)
   }, getProgress)
 
+const IDLE: Day = { puzzles: 0, lessons: 0, endgames: 0, reviews: 0, games: 0, rating: 0 }
+export const today = () => state.days[dayKey()] ?? IDLE
+
+/** Прибавляет сделанное к сегодняшнему дню. */
+function log(add: Partial<Day>, rating = state.rating): Progress['days'] {
+  const old = today()
+  const day = { ...old, rating }
+  for (const k of ['puzzles', 'lessons', 'endgames', 'reviews', 'games'] as const) day[k] += add[k] ?? 0
+  return { ...state.days, [dayKey()]: day }
+}
+
 /** Новый рейтинг по формуле Эло: первые 20 задач двигают его быстрее. */
 export function nextRating(rating: number, puzzle: number, solved: boolean, rated: number) {
   const expected = 1 / (1 + 10 ** ((puzzle - rating) / 400))
   return Math.max(400, Math.round(rating + (rated < 20 ? 60 : 24) * ((solved ? 1 : 0) - expected)))
 }
 
+/** Задача с ошибкой возвращается по расписанию, пока её не решат верно столько раз. */
+const PUZZLE_REPEATS = 3
+
 /** Записывает попытку. Рейтинг меняет только первая. Возвращает изменение рейтинга. */
 export function recordPuzzle(id: string, puzzleRating: number, solved: boolean): number {
   const first = !(id in state.puzzles)
   const rating = first ? nextRating(state.rating, puzzleRating, solved, state.rated) : state.rating
   const delta = rating - state.rating
+  const key = `p:${id}`
+  const now = dayKey()
+  const old = state.reviews[key] ?? (state.puzzles[id] === 'fail' ? { step: 0, due: now } : undefined)
+  const reviews = { ...state.reviews }
+  if (!solved || old) {
+    const next = nextReview(old, solved, now)
+    if (solved && next.step >= PUZZLE_REPEATS) delete reviews[key]
+    else reviews[key] = next
+  }
   update({
     rating,
     rated: state.rated + (first ? 1 : 0),
     puzzles: { ...state.puzzles, [id]: solved ? 'ok' : 'fail' },
+    reviews,
+    days: log({ puzzles: 1, reviews: old && old.due <= now ? 1 : 0 }, rating),
   })
   return delta
 }
 
-export function recordLesson(id: string) {
-  if (!state.lessons[id]) update({ lessons: { ...state.lessons, [id]: true } })
+/** Записывает повторение варианта по памяти. */
+export function recordReview(key: string, ok: boolean) {
+  const now = dayKey()
+  const old = state.reviews[key] ?? { step: 0, due: now }
+  update({ reviews: { ...state.reviews, [key]: nextReview(old, ok, now) }, days: log({ reviews: 1 }) })
 }
-export const recordEndgame = (id: string) => update({ endgames: { ...state.endgames, [id]: true } })
+
+export function recordLesson(id: string) {
+  if (state.lessons[id]) return
+  update({
+    lessons: { ...state.lessons, [id]: true },
+    reviews: { ...state.reviews, [id]: nextReview(undefined, true, dayKey()) },
+    days: log({ lessons: 1 }),
+  })
+}
+export const recordEndgame = (id: string) => update({ endgames: { ...state.endgames, [id]: true }, days: log({ endgames: 1 }) })
+export const recordGame = (level: number, result: Outcome) =>
+  update({ games: [...state.games, { day: dayKey(), level, result }].slice(-200), days: log({ games: 1 }) })
+/** Возвращает true, если это новый рекорд. */
+export function recordBlitz(score: number) {
+  const best = score > state.blitz
+  update({ blitz: Math.max(score, state.blitz), days: log({ puzzles: score }) })
+  return best
+}
 export const resetProgress = () => update(EMPTY)
+export const replaceProgress = (p: Progress) => update(p)
+export const setAccount = (account: Progress['account']) => update({ account })
+export const setRepertoire = (side: Side, moves: Repertoire) => update({ repertoire: { ...state.repertoire, [side]: moves } })
 
 /** Тест задаёт рейтинг заново. Задачи из теста засчитываются, но рейтинг по одной не двигают. */
 export function recordTest(test: TestResult, answers: [string, boolean][]) {
   const puzzles = { ...state.puzzles }
   for (const [id, ok] of answers) puzzles[id] = ok ? 'ok' : 'fail'
-  update({ test, rating: test.rating, rated: Math.max(state.rated, 12), puzzles })
+  update({ test, rating: test.rating, rated: Math.max(state.rated, 12), puzzles, days: log({ puzzles: answers.length }, test.rating) })
 }
 
 export function setMark(id: string, mark: Mark | null) {

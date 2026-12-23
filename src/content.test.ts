@@ -2,8 +2,10 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { ENDGAMES } from './data/endgames'
 import { GAMBITS } from './data/gambits'
+import { OPENINGS } from './data/openings'
 import { ENDGAME, MIDDLEGAME } from './data/themes'
 import { parseLine } from './lines'
+import { EMPTY } from './state'
 import { EXAMPLES } from './data/examples'
 import { describe as describeMove } from './describe'
 import { LESSONS, chapterKey, fork } from './lessons'
@@ -28,8 +30,8 @@ describe('содержание', () => {
   })
 
   it('у каждого гамбита, приёма и окончания есть урок, каждый ход гамбита объяснён', () => {
-    for (const x of [...GAMBITS, ...ENDGAMES, ...MIDDLEGAME, ...ENDGAME]) expect(LESSONS[x.id]?.chapters.length, x.id).toBeGreaterThan(0)
-    for (const g of GAMBITS)
+    for (const x of [...GAMBITS, ...OPENINGS, ...ENDGAMES, ...MIDDLEGAME, ...ENDGAME]) expect(LESSONS[x.id]?.chapters.length, x.id).toBeGreaterThan(0)
+    for (const g of [...GAMBITS, ...OPENINGS])
       for (const c of LESSONS[g.id].chapters) c.notes.forEach((n, i) => expect(n, `${g.id}/${c.id} ход ${i + 1}`).toBeTruthy())
   })
 
@@ -42,6 +44,16 @@ describe('содержание', () => {
       expect(new Set(chapters.map((c) => c.id)).size, g.id).toBe(chapters.length)
       expect(new Set(chapters.map((c) => c.moves.map((m) => m.lan).join())).size, g.id).toBe(chapters.length)
       for (const c of chapters) expect(fork(LESSONS[g.id], c), `${g.id}/${c.id}`).toBeLessThanOrEqual(c.moves.length)
+    }
+  })
+
+  it('варианты обычных дебютов разные, ключи совпадают с частями урока', () => {
+    for (const o of OPENINGS) {
+      const { chapters, keys } = LESSONS[o.id]
+      expect([...keys].sort()).toEqual(chapters.map((c) => chapterKey(LESSONS[o.id], c)).sort())
+      expect(chapters[0].id).toBe(o.lines[0].id)
+      expect(new Set(chapters.map((c) => c.moves.map((m) => m.lan).join())).size, o.id).toBe(chapters.length)
+      for (const c of chapters) expect(c.side, c.id).toBe(o.side)
     }
   })
 
@@ -58,12 +70,12 @@ describe('содержание', () => {
   })
 
   it('в каждой теме достаточно задач', () => {
-    for (const t of [...MIDDLEGAME, ...ENDGAME, ...GAMBITS.map((g) => ({ id: `gambit-${g.id}` }))]) expect(byTheme(t.id).length, t.id).toBeGreaterThanOrEqual(10)
+    for (const t of [...MIDDLEGAME, ...ENDGAME, ...[...GAMBITS, ...OPENINGS].map((g) => ({ id: `gambit-${g.id}` }))]) expect(byTheme(t.id).length, t.id).toBeGreaterThanOrEqual(10)
   })
 
   it('подбирает новую задачу, а потом возвращается к ошибкам', () => {
     const pool = PUZZLES.slice(0, 3)
-    const base = { rating: 1200, rated: 0, lessons: {}, endgames: {}, test: null, marks: {} }
+    const base = EMPTY
     const [a, b, c] = pool.map((p) => p.id)
     expect(pickPuzzle(pool, { ...base, puzzles: { [a]: 'ok', [b]: 'fail' } })!.id).toBe(c)
     expect(pickPuzzle(pool, { ...base, puzzles: { [a]: 'ok', [b]: 'fail', [c]: 'ok' } })!.id).toBe(b)

@@ -2,13 +2,19 @@
 
 **English** · [Русский](README.ru.md) · [Español](README.es.md)
 
-A chess trainer that runs entirely in the browser. No account, no server.
+A chess trainer that runs entirely in the browser. No account, no server: progress stays in the browser, and a username goes only to the games site you pick.
 
 - **Roadmap**: what to learn at each rating, in the spirit of roadmap.sh, with progress marks.
 - **Rating test**: 14 adaptive puzzles give a rating and a starting point.
-- **Gambits**: 9 gambits with every move explained, opponent’s replies and a map of all lines.
+- **Openings**: the Italian, Sicilian, French and Caro-Kann plus 9 gambits, with every move explained, the opponent’s replies and a map of all lines.
+- **Daily plan and spaced review**: lines you studied and puzzles you missed come back after 1, 3, 7, 16, 35 and 90 days, and you play them from memory.
+- **Game against the computer**: 7 levels, from the usual position or from any opening, with analysis afterwards.
+- **Analysis of your own games** from Lichess, Chess.com or a PGN: mistakes and the move where theory ended.
+- **Your own repertoire**: lines and notes, PGN import and export.
 - **Middlegame and endgame**: annotated examples, then practice, including endgames against the computer.
-- **935 puzzles** from real games, matched to your rating.
+- **1031 puzzles** from real games, matched to your rating, and a 3-minute timed mode.
+- **Results**: rating graph, weak themes and progress transfer in a file.
+- **Works offline** and installs on a phone like an app.
 - **Drawing on the board**: right mouse button, or the pencil on a touch screen.
 - **Languages**: Russian, English, Spanish.
 
@@ -28,6 +34,7 @@ npm run dev
 | `node --experimental-strip-types scripts/check-theory.mjs` | checks the opening theory with the engine |
 | `node --experimental-strip-types scripts/check-content.mjs` | checks gambits and endgames with the engine and tablebases |
 | `node scripts/fetch-puzzles.mjs` | rebuilds the puzzle set |
+| `node scripts/fetch-gambit-puzzles.mjs` | rebuilds the opening puzzles |
 
 ## Translations
 

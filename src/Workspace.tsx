@@ -10,7 +10,7 @@ import { t } from './i18n'
 interface Props {
   game: Game
   title: string
-  back: { href: string; name: string }
+  back: { name: string; href?: string; onClick?: () => void }
   /** Кто внизу доски. */
   side: 'w' | 'b'
   /** Ход за человеком: можно двигать фигуры и нажимать на возможные ходы. */

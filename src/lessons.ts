@@ -2,13 +2,14 @@ import type { Move } from 'chess.js'
 import { ENDGAMES } from './data/endgames'
 import { EXAMPLES } from './data/examples'
 import { GAMBITS } from './data/gambits'
+import { OPENINGS, type Opening } from './data/openings'
 import { COMMON, GROUPS, MAIN, THEORY, type Group } from './data/theory'
 import { ENDGAME, MIDDLEGAME } from './data/themes'
 import { describe } from './describe'
 import { t } from './i18n'
 import { newGame, playTrail, type Game } from './game'
 import { parseLine } from './lines'
-import type { Progress } from './progress'
+import type { Progress } from './state'
 import { byTheme, puzzleById, puzzleMoves } from './puzzles'
 
 export interface Chapter {
@@ -20,7 +21,7 @@ export interface Chapter {
   /** Что видно в начальной позиции. */
   setup?: string
   side: 'w' | 'b'
-  /** Только в гамбитах: к какому ответу соперника относится вариант и что против него делать. */
+  /** Только в дебютах: к какому ответу соперника относится вариант и что против него делать. */
   group?: Group
   answer?: string
 }
@@ -55,15 +56,18 @@ const START_FEN = newGame().fen
 const order = (c: Chapter) => GROUPS.findIndex((g) => g.id === c.group)
 
 /** Основные варианты и остальные ответы соперника, сгруппированные по смыслу. */
-function gambitChapters(g: (typeof GAMBITS)[number]): Chapter[] {
-  const main = g.lines.map((l) => ({ ...l, group: MAIN[`${g.id}/${l.id}`][0], answer: MAIN[`${g.id}/${l.id}`][1] }))
-  const chapters = [...main, ...THEORY[g.id]].map((l) => ({ id: l.id, name: t(l.name), group: l.group, answer: t(l.answer), fen: START_FEN, side: g.side, ...parseLine(l.moves) }))
+const BOOK: Opening[] = [
+  ...GAMBITS.map((g) => ({ ...g, lines: [...g.lines.map((l) => ({ ...l, group: MAIN[`${g.id}/${l.id}`][0], answer: MAIN[`${g.id}/${l.id}`][1] })), ...THEORY[g.id]] })),
+  ...OPENINGS,
+]
+function openingChapters(g: Opening): Chapter[] {
+  const chapters = g.lines.map((l) => ({ id: l.id, name: t(l.name), group: l.group, answer: t(l.answer), fen: START_FEN, side: g.side, ...parseLine(l.moves) }))
   return shareNotes(chapters)
     .map((c) => ({ ...c, notes: c.notes.map((n, i) => n ?? describe(c.moves[i])) }))
     .sort((a, b) => order(a) - order(b))
 }
 
-const gambits: Lesson[] = GAMBITS.map((g) => {
+const gambits: Lesson[] = BOOK.map((g) => {
   let chapters: Chapter[] | undefined
   return {
   id: g.id,
@@ -77,9 +81,9 @@ const gambits: Lesson[] = GAMBITS.map((g) => {
   ],
   // Ходы всех вариантов разбираются, только когда открывают урок.
   get chapters() {
-    return (chapters ??= gambitChapters(g))
+    return (chapters ??= openingChapters(g))
   },
-  keys: [...g.lines, ...THEORY[g.id]].map((l) => keyOf(g.id, l.id)),
+  keys: g.lines.map((l) => keyOf(g.id, l.id)),
   tasks: `gambit-${g.id}`,
 }
 })
@@ -129,17 +133,23 @@ export function branchName(lesson: Lesson, chapter: Chapter, trail: Move[]): str
 }
 
 /** После какого полухода гамбит уже виден на доске. */
-const KEY_PLY: Record<string, number> = { evans: 7, kings: 3, scotch: 7, danish: 5, morra: 5, queens: 3, benko: 6, budapest: 4, marshall: 16 }
+const KEY_PLY: Record<string, number> = { evans: 7, kings: 3, scotch: 7, danish: 5, morra: 5, queens: 3, benko: 6, budapest: 4, marshall: 16, italian: 5, 'sicilian-black': 2, 'french-black': 4, 'caro-black': 4 }
+
+/** Ходы до позиции, с которой начинается сам гамбит или дебют. */
+export function openingMoves(id: string): Move[] {
+  const g = BOOK.find((x) => x.id === id)
+  if (!g) return []
+  return parseLine(g.lines[0].moves.replace(/\{[^}]*\}/g, '').trim().split(/\s+/).slice(0, KEY_PLY[id]).join(' ')).moves
+}
 
 const diagrams = new Map<string, { fen: string; side: 'w' | 'b' }>()
 /** Позиция для картинки урока. */
 export function diagram(lesson: Lesson): { fen: string; side: 'w' | 'b' } {
   let d = diagrams.get(lesson.id)
   if (!d) {
-    const g = GAMBITS.find((x) => x.id === lesson.id)
+    const g = BOOK.find((x) => x.id === lesson.id)
     if (g) {
-      const sans = g.lines[0].moves.replace(/\{[^}]*\}/g, '').trim().split(/\s+/).slice(0, KEY_PLY[g.id])
-      d = { fen: parseLine(sans.join(' ')).moves.at(-1)!.after, side: g.side }
+      d = { fen: openingMoves(g.id).at(-1)!.after, side: g.side }
     } else d = { fen: lesson.chapters[0].fen, side: lesson.chapters[0].side }
     diagrams.set(lesson.id, d)
   }

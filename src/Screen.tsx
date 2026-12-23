@@ -5,7 +5,7 @@ import { t } from './i18n'
 
 interface Props {
   title: string
-  back: { href: string; name: string }
+  back: { name: string; href?: string; onClick?: () => void }
   board: ReactNode
   /** Какой позиции принадлежат рисунки на доске. */
   drawId: string
@@ -26,7 +26,7 @@ export default function Screen({ title, back, board, drawId, controls, children,
   return (
     <main className="screen">
       <header className="screen-head">
-        <a className="back" href={back.href}><Icon name="back" />{back.name}</a>
+        {back.href ? <a className="back" href={back.href}><Icon name="back" />{back.name}</a> : <button className="back" onClick={back.onClick}><Icon name="back" />{back.name}</button>}
         <h1>{title}</h1>
       </header>
       <section className="stage" aria-label={t('Доска')}>
