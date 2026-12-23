@@ -201,6 +201,8 @@ for (const theme of ['dark', 'light', 'night', 'book', 'marble']) for (const hal
 
 test('на телефоне ничего не вылезает за край', async ({ page }) => {
   test.setTimeout(120_000)
+  // Без плавного перехода: иначе измерим прошлую страницу.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 360, height: 740 })
   // Длинная серия и большой рейтинг занимают в шапке больше всего места.
   await page.addInitScript(() => {
