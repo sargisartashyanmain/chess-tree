@@ -19,8 +19,8 @@ export interface Ratings { done: boolean; best: string; moves: ReadonlyMap<strin
 /** Позиция и ход, который к ней привёл. */
 export interface Position { fen: string; previous?: Move }
 
-/** С этой глубины значки уже почти не меняются, а ждать недолго. */
-const FIRST_DEPTH = 6
+/** Раньше показывать нельзя: на глубине 6–8 лучший ход иногда оказывается грубой ошибкой, с 10 советы уже надёжны. */
+const FIRST_DEPTH = 10
 
 let store: ReadonlyMap<string, Ratings> = new Map()
 const listeners = new Set<() => void>()

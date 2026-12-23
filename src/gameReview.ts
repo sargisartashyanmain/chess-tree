@@ -1,6 +1,7 @@
 import type { Move } from 'chess.js'
 import { Chess } from 'chess.js'
-import { topMoves } from './engine'
+import type { Team } from './engine'
+import type { Candidate } from './levels'
 import { LESSONS, fork, openingMoves, type Chapter, type Lesson } from './lessons'
 import { classify, dropOf } from './classify'
 import { isWeak, winning, type Quality } from './quality'
@@ -26,37 +27,60 @@ function overScore(fen: string): number | null {
   return chess.isCheckmate() ? -100_000 : chess.isStalemate() || chess.isInsufficientMaterial() ? 0 : null
 }
 
-/** Разбирает партию ход за ходом. onStep получает готовую часть; stop прекращает работу. */
-export async function judge(moves: Move[], ms: number, onStep: (done: Judged[]) => void, stop: () => boolean) {
-  const look = async (fen: string) => {
-    const over = overScore(fen)
-    return over === null ? topMoves(fen, 2, ms) : [{ score: over, uci: '' }]
+/** Сколько считаем каждую позицию, а потом — спорные места. */
+const MS = 700
+const DEEP_MS = 2500
+
+function judgeAt(moves: Move[], seen: Candidate[][], i: number): Judged {
+  const move = moves[i]
+  const [before, after] = [seen[i], seen[i + 1]]
+  const mine = winning(-after[0].score)
+  const facts = {
+    move,
+    previous: moves[i - 1],
+    best: winning(before[0].score),
+    second: before[1] ? winning(before[1].score) : null,
+    mine,
+    top: before[0].uci === move.lan,
+  }
+  const quality = classify(facts)
+  return {
+    white: move.color === 'w' ? mine : 100 - mine,
+    drop: dropOf(facts),
+    quality,
+    lost: after[0].score >= 100_000,
+    reply: isWeak(quality) && after[0].uci ? new Chess(move.after).move(after[0].uci) : null,
+    better: isWeak(quality) && before[0].uci ? new Chess(move.before).move(before[0].uci) : null,
+  }
+}
+
+/** Ходы, о которых сайт говорит что-то важное: ошибки и находки. Их проверяем второй раз. */
+const matters = ({ quality, drop }: Judged) => isWeak(quality) || quality === 'great' || quality === 'brilliant' || drop >= 4
+
+/** Сначала считает всю партию, потом дольше думает над ошибками. onStep получает готовую часть; done — разбор закончен. */
+export async function judge(moves: Move[], engines: Pick<Team, 'size' | 'topMoves'>, onStep: (ready: Judged[], done: boolean) => void) {
+  const fens = [moves[0].before, ...moves.map((m) => m.after)]
+  const seen: Candidate[][] = []
+  const look = async (which: number[], ms: number, onEach?: () => void) => {
+    const open = which.filter((i) => {
+      const over = overScore(fens[i])
+      if (over !== null) seen[i] = [{ score: over, uci: '' }]
+      return over === null
+    })
+    await engines.topMoves(open.map((i) => fens[i]), 2, ms, (k, list) => {
+      seen[open[k]] = list
+      onEach?.()
+    })
   }
   const out: Judged[] = []
-  let before = await look(moves[0].before)
-  for (const [i, move] of moves.entries()) {
-    if (stop()) return
-    const after = await look(move.after)
-    const facts = {
-      move,
-      previous: moves[i - 1],
-      best: winning(before[0].score),
-      second: before[1] ? winning(before[1].score) : null,
-      mine: winning(-after[0].score),
-      top: before[0].uci === move.lan,
-    }
-    const quality = classify(facts)
-    out.push({
-      white: move.color === 'w' ? facts.mine : 100 - facts.mine,
-      drop: dropOf(facts),
-      quality,
-      lost: after[0].score >= 100_000,
-      reply: isWeak(quality) && after[0].uci ? new Chess(move.after).move(after[0].uci) : null,
-      better: isWeak(quality) && before[0].uci ? new Chess(move.before).move(before[0].uci) : null,
-    })
-    before = after
-    onStep([...out])
-  }
+  // На слабом устройстве поток один: считаем быстрее, чтобы не ждать минутами.
+  await look(fens.map((_, i) => i), engines.size > 1 ? MS : MS / 2, () => {
+    while (out.length < moves.length && seen[out.length] && seen[out.length + 1]) out.push(judgeAt(moves, seen, out.length))
+    onStep([...out], false)
+  })
+  const again = new Set(moves.flatMap((_, i) => (matters(judgeAt(moves, seen, i)) ? [i, i + 1] : [])))
+  await look([...again], engines.size > 1 ? DEEP_MS : DEEP_MS / 2)
+  onStep(moves.map((_, i) => judgeAt(moves, seen, i)), true)
 }
 
 /** Точность стороны в процентах, та же формула, что на Lichess. */

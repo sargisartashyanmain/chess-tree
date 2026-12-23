@@ -7,6 +7,7 @@ import { San } from './San'
 import Screen from './Screen'
 import { describe } from './describe'
 import { boardKey } from './drawing'
+import { team } from './engine'
 import { accuracy, judge, leaveOwn, leaveTheory, type Judged } from './gameReview'
 import { t } from './i18n'
 import { QUALITIES, QUALITY, isBad, isWeak, type Quality } from './quality'
@@ -17,9 +18,6 @@ import { moveNumber } from './tree'
 import { why } from './why'
 
 const ShareCard = lazy(() => import('./ShareCard'))
-
-/** На одну позицию. Партия в 40 ходов занимает секунд двадцать. */
-const MS = 220
 
 interface Props {
   moves: Move[]
@@ -34,6 +32,7 @@ interface Props {
 export default function GameReview({ moves, side, title, onBack, backName, url }: Props) {
   const { repertoire, mistakes } = useProgress()
   const [judged, setJudged] = useState<Judged[]>([])
+  const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [at, setAt] = useState(0)
@@ -45,10 +44,17 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
 
   useEffect(() => {
     let stop = false
+    const engines = team()
     setError(false)
-    judge(moves, MS, (done) => !stop && setJudged(done), () => stop).catch(() => !stop && setError(true))
+    setReady(false)
+    judge(moves, engines, (list, done) => {
+      if (stop) return
+      setJudged(list)
+      setReady(done)
+    }).catch(() => !stop && setError(true)).finally(engines.close)
     return () => {
       stop = true
+      engines.close()
     }
   }, [moves, attempt])
 
@@ -70,7 +76,6 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
 
   const move = moves[at - 1]
   const info = judged[at - 1]
-  const ready = judged.length === moves.length
   const errors = moves.flatMap((m, i) => (m.color === side && judged[i] && isBad(judged[i].quality) ? [i + 1] : []))
   const next = errors.find((n) => n > at)
   const count = (q: Quality, own: boolean) => judged.filter((j, i) => (moves[i].color === side) === own && j.quality === q).length
@@ -162,7 +167,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
               </tbody>
             </table>
           ) : (
-            <progress value={judged.length} max={moves.length} aria-label={t('Разбираем партию')} />
+            <><progress value={judged.length} max={moves.length} aria-label={t('Разбираем партию')} />{judged.length === moves.length && <p>{nb(t('Проверяем ошибки ещё раз, глубже.'))}</p>}</>
           )}
           {saved > 0 && <p className="saved"><span>{nb(t('Ошибки из партии стали задачами: {n}.', { n: saved }))}</span> <a className="btn" href="#/own">{t('Потренировать')}</a></p>}
         </div>

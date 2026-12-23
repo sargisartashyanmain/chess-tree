@@ -2626,5 +2626,6 @@
  "В ответ следует шах с нападением на {a}.": "La respuesta es un jaque que además ataca {a}.",
  "Здесь был мат в один ход.": "Aquí había mate en una.",
  "Можно было выиграть материал: {piece} на {square}.": "Se podía ganar material: {piece} en {square}.",
- "Можно было напасть сразу на две цели: {a} и {b}.": "Se podían atacar dos objetivos a la vez: {a} y {b}."
+ "Можно было напасть сразу на две цели: {a} и {b}.": "Se podían atacar dos objetivos a la vez: {a} y {b}.",
+ "Проверяем ошибки ещё раз, глубже.": "Revisamos los errores otra vez, con más profundidad."
 }

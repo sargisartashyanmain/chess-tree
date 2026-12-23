@@ -2626,5 +2626,6 @@
  "В ответ следует шах с нападением на {a}.": "The reply is a check that also attacks {a}.",
  "Здесь был мат в один ход.": "There was a mate in one here.",
  "Можно было выиграть материал: {piece} на {square}.": "There was material to win: {piece} on {square}.",
- "Можно было напасть сразу на две цели: {a} и {b}.": "You could have attacked two targets at once: {a} and {b}."
+ "Можно было напасть сразу на две цели: {a} и {b}.": "You could have attacked two targets at once: {a} and {b}.",
+ "Проверяем ошибки ещё раз, глубже.": "Checking the mistakes once more, in greater depth."
 }

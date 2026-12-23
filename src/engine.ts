@@ -1,7 +1,8 @@
 import { choose, type Candidate, type Level } from './levels'
 
 /** Stockfish в отдельном потоке. Загружается при первом обращении. */
-let worker: Worker | null = null
+interface Core { worker: Worker | null; lines: number }
+const main: Core = { worker: null, lines: 1 }
 let queue: Promise<unknown> = Promise.resolve()
 
 export interface EngineMove {
@@ -29,7 +30,6 @@ interface Limits {
   /** Забыть прошлые расчёты, иначе слабый соперник подсматривает в них и играет сильнее. */
   fresh?: boolean
 }
-let lines = 1
 /** Идёт расчёт, который можно прервать. */
 let soft = false
 let stopped = false
@@ -38,28 +38,30 @@ let waiting = 0
 export function stopExploring() {
   if (!soft || stopped) return
   stopped = true
-  worker?.postMessage('stop')
+  main.worker?.postMessage('stop')
 }
 
 interface Found extends EngineMove { list: Candidate[]; stopped: boolean }
 
-function search(fen: string, moves: string[], limits: Limits): Promise<Found> {
+function search(core: Core, fen: string, moves: string[], limits: Limits): Promise<Found> {
   return new Promise((resolve, reject) => {
-    worker ??= new Worker(`${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`)
-    const w = worker
+    core.worker ??= new Worker(`${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`)
+    const w = core.worker
     let score = 0
     let pv: string[] = []
     /** Лучшие ходы по номерам: их просят только для слабых соперников. */
     const list: Candidate[] = []
     let layer: Line[] = []
-    soft = Boolean(limits.onDepth)
-    stopped = false
+    if (core === main) {
+      soft = Boolean(limits.onDepth)
+      stopped = false
+    }
     const fail = () => {
       clearTimeout(timer)
       w.terminate()
-      worker = null
-      lines = 1
-      soft = false
+      core.worker = null
+      core.lines = 1
+      if (core === main) soft = false
       reject(new Error('Движок не отвечает'))
     }
     const timer = setTimeout(fail, 30_000)
@@ -86,12 +88,12 @@ function search(fen: string, moves: string[], limits: Limits): Promise<Found> {
       const best = /^bestmove (\S+)/.exec(line)
       if (best) {
         clearTimeout(timer)
-        soft = false
+        if (core === main) soft = false
         resolve({ uci: best[1], score, pv: pv[0] === best[1] ? pv : [best[1]], list: list.filter(Boolean), stopped })
       }
     }
     const want = limits.lines ?? 1
-    if (want !== lines) w.postMessage(`setoption name MultiPV value ${(lines = want)}`)
+    if (want !== core.lines) w.postMessage(`setoption name MultiPV value ${(core.lines = want)}`)
     if (limits.fresh) w.postMessage('ucinewgame')
     w.postMessage(`position fen ${fen}${moves.length ? ` moves ${moves.join(' ')}` : ''}`)
     w.postMessage(limits.depth ? `go depth ${limits.depth}${limits.ms ? ` movetime ${limits.ms}` : ''}` : `go movetime ${limits.ms}`)
@@ -108,22 +110,53 @@ function enqueue(fen: string, moves: string[], limits: Limits) {
   const result = queue.then((): Promise<Found> | Found => {
     if (urgent) waiting--
     else if (waiting || !limits.needed?.()) return { uci: '', score: 0, pv: [], list: [], stopped: true }
-    return search(fen, moves, limits)
+    return search(main, fen, moves, limits)
   })
   queue = result.catch(() => {})
   return result
 }
 export const bestMove = (fen: string, moves: string[], ms = 400): Promise<EngineMove> => enqueue(fen, moves, { ms })
 
-/** Несколько лучших ходов позиции. */
-export const topMoves = async (fen: string, count: number, ms: number): Promise<Candidate[]> => {
-  const { list, uci, score } = await enqueue(fen, [], { ms, lines: count })
-  return list.length ? list : [{ uci, score }]
+export interface Team {
+  size: number
+  /** Несколько лучших ходов каждой позиции. onEach получает ответы в том порядке, в каком они готовы. */
+  topMoves: (fens: string[], count: number, ms: number, onEach: (i: number, list: Candidate[]) => void) => Promise<void>
+  close: () => void
+}
+/** Несколько движков сразу: партию разбираем в несколько потоков, поэтому на каждый ход хватает времени. Один поток оставляем странице. */
+export function team(): Team {
+  const size = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1))
+  const cores: Core[] = Array.from({ length: size }, () => ({ worker: null, lines: 1 }))
+  let closed = false
+  return {
+    size,
+    async topMoves(fens, count, ms, onEach) {
+      let next = 0
+      const run = async (core: Core) => {
+        while (!closed && next < fens.length) {
+          const i = next++
+          const { list, uci, score } = await search(core, fens[i], [], { ms, lines: count })
+          if (!closed) onEach(i, list.length ? list : [{ uci, score }])
+        }
+      }
+      // Остальные начинают, когда первый загрузился: иначе файл движка скачается несколько раз.
+      const [first, ...rest] = cores
+      if (!first.worker && fens.length) await search(first, fens[0], [], { depth: 1 })
+      await Promise.all([first, ...rest].map(run))
+    },
+    close() {
+      closed = true
+      for (const core of cores) {
+        core.worker?.terminate()
+        core.worker = null
+      }
+    },
+  }
 }
 
 /** Считает все ходы позиции, уточняя их с глубиной. false — расчёт прервали. */
 export async function explore(fen: string, count: number, needed: () => boolean, onDepth: (found: Line[], depth: number) => void): Promise<boolean> {
-  const { stopped } = await enqueue(fen, [], { depth: 14, ms: 2200, lines: count, onDepth, needed })
+  const { stopped } = await enqueue(fen, [], { depth: 14, ms: 3000, lines: count, onDepth, needed })
   return !stopped
 }
 
@@ -140,7 +173,7 @@ const known = new Map<string, Promise<Evaluation>>()
 export function evaluate(fen: string): Promise<Evaluation> {
   let result = known.get(fen)
   if (!result) {
-    result = bestMove(fen, [], 700)
+    result = bestMove(fen, [], 1000)
     result.catch(() => known.delete(fen))
     known.set(fen, result)
   }
