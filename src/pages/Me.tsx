@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState, type CSSProperties } from 'react'
+import AccountPanel from '../AccountPanel'
 import { Backdrop } from '../Backdrop'
 import { CHARACTERS } from '../characters'
 import type { Classic } from '../classics'
@@ -34,7 +35,9 @@ export default function Me({ route }: { route: string[] }) {
 
   return (
     <main className="page me">
-      <h1>{t('Мой сад')}</h1>
+      <h1>{t('Профиль')}</h1>
+      <AccountPanel />
+      <h2>{t('Мой сад')}</h2>
       <section className="garden">
         <div className="garden-sky">
           <Sky phase={phaseOf()} season={seasonOf()} />
@@ -55,7 +58,7 @@ export default function Me({ route }: { route: string[] }) {
 
       <Album list={album} />
       <Calendar p={p} />
-      <p className="meta footer"><a href="#/stats">{t('Рейтинг, темы и достижения')}</a><a href="#/classics">{t('Великие партии')}</a></p>
+      <p className="meta footer"><a href="#/stats">{t('Рейтинг, темы и достижения')}</a><a href="#/classics">{t('Великие партии')}</a><a href="#/privacy">{t('Какие данные хранит сайт')}</a></p>
       {route[1] === 'story' && <Suspense fallback={null}><Story onClose={() => { if (location.hash === '#/me/story') location.hash = '#/me' }} /></Suspense>}
     </main>
   )
@@ -64,7 +67,7 @@ export default function Me({ route }: { route: string[] }) {
 function Bed({ name, kind, list }: { name: string; kind: 'tree' | 'flower' | 'bush'; list: Growing[] }) {
   return (
     <section className="bed">
-      <h2>{name}</h2>
+      <h3>{name}</h3>
       <ul>
         {list.map((x, i) => (
           <li key={x.id}>

@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Каждый видит и меняет только свой прогресс. Всё остальное закрыто.
+    match /users/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'seen', 'at'])
+        && request.resource.data.keys().hasAll(['data', 'seen', 'at'])
+        && request.resource.data.data is string && request.resource.data.data.size() < 900000
+        && request.resource.data.seen is map && request.resource.data.seen.size() <= 20
+        && request.resource.data.at == request.time;
+    }
+  }
+}

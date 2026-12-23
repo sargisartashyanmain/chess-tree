@@ -9,12 +9,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:account": "npx firebase-tools emulators:exec --project chess-tree-2d82b \"playwright test -c playwright.account.config.ts\""
   },
   "dependencies": {
     "@fontsource-variable/golos-text": "^5.3.1",
     "@fontsource-variable/podkova": "^5.3.1",
     "chess.js": "^1.4.0",
+    "firebase": "^13.5.1",
     "peerjs": "^1.5.5",
     "react": "^19.3.1",
     "react-chessboard": "^5.12.4",

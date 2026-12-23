@@ -146,7 +146,9 @@ export function clean(raw: unknown): Progress {
 }
 
 const APP = 'chess-tree'
-export const toFile = (p: Progress) => JSON.stringify({ app: APP, version: 1, progress: p })
+/** Увеличить, когда в прогрессе появится новое поле: старая вкладка не должна стереть его в аккаунте. */
+export const VERSION = 1
+export const toFile = (p: Progress) => JSON.stringify({ app: APP, version: VERSION, progress: p })
 /** Прогресс из файла или null, если файл не от этого сайта. */
 export function fromFile(text: string): Progress | null {
   try {

@@ -249,7 +249,7 @@ test('великая партия досмотрена: наклейка в ал
   await expect(page).toHaveURL(/#\/me$/)
 })
 
-const PAGES = ['', 'roadmap', 'gambits', 'gambits/evans', 'gambits/evans/map', 'puzzles', 'puzzles/blitz', 'play', 'friend', 'games', 'own', 'vision', 'vision/coords', 'repertoire', 'review', 'board', 'stats', 'settings', 'test', 'me', 'me/story', 'classics', 'classics/opera']
+const PAGES = ['', 'roadmap', 'gambits', 'gambits/evans', 'gambits/evans/map', 'puzzles', 'puzzles/blitz', 'play', 'friend', 'games', 'own', 'vision', 'vision/coords', 'repertoire', 'review', 'board', 'stats', 'settings', 'test', 'me', 'privacy', 'me/story', 'classics', 'classics/opera']
 for (const theme of ['dark', 'light', 'night', 'book', 'marble']) for (const half of [0, 1])
   test(`доступность страниц, тема ${theme}, часть ${half + 1}`, async ({ page }) => {
     test.setTimeout(180_000)

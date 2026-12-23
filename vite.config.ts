@@ -61,4 +61,4 @@ ${JSON.stringify(app)}.concat(p[location.hash.split('/')[1]||'']||[],w[l]||[]).f
 }
 
 // Относительные пути: сайт можно выложить и в корень, и в подпапку.
-export default defineConfig({ base: './', plugins: [react(), preload(), offline()], test: { exclude: ['e2e/**', 'node_modules/**'] } })
+export default defineConfig({ base: './', plugins: [react(), preload(), offline()], test: { exclude: ['e2e/**', 'e2e-account/**', 'node_modules/**'] } })

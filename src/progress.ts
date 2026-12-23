@@ -34,11 +34,13 @@ window.addEventListener('storage', (e) => {
 })
 
 export const getProgress = () => state
+/** Зовёт при каждом изменении, в том числе из другой вкладки. */
+export function onProgress(l: () => void) {
+  listeners.add(l)
+  return () => void listeners.delete(l)
+}
 export const useProgress = () =>
-  useSyncExternalStore((l) => {
-    listeners.add(l)
-    return () => listeners.delete(l)
-  }, getProgress)
+  useSyncExternalStore(onProgress, getProgress)
 
 const IDLE: Day = { puzzles: 0, lessons: 0, endgames: 0, reviews: 0, games: 0, drills: 0, rating: 0 }
 export const today = () => state.days[dayKey()] ?? IDLE

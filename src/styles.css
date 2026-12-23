@@ -1137,7 +1137,7 @@ body::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; he
 .garden-who .btn { margin-left: auto; }
 .garden-help { padding: 14px 24px 0; color: var(--muted); }
 .bed { padding: 0 24px 20px; }
-.page .bed h2 { margin: 22px 0 8px; font-size: 1.25rem; }
+.page .bed h3 { font-family: var(--serif); font-weight: 650; margin: 22px 0 8px; font-size: 1.25rem; }
 .bed ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px 8px; }
 .bed a { display: grid; justify-items: center; align-content: start; height: 100%; padding: 8px 4px; border-radius: 10px; text-align: center; text-decoration: none; font-size: 0.875rem; line-height: 1.25; }
 .bed a:hover { background: var(--cloth-3); }
@@ -1264,3 +1264,19 @@ body::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; he
 /* На экранах с доской гирлянда мешала бы читать */
 body:has(.screen) .garland { display: none; }
 @media (max-width: 480px) { .bed a { padding-inline: 0; font-size: 0.8125rem; } }
+
+/* Аккаунт */
+.avatar { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--beech); color: var(--ink); font-weight: 650; font-size: 0.9375rem; line-height: 1; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.account { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding: 18px 24px; border-radius: 14px; background: var(--cloth-2); }
+.account .avatar { width: 56px; height: 56px; font-size: 1.5rem; }
+.account-who { flex: 1 1 260px; display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.account-who b { font-family: var(--serif); font-size: 1.25rem; font-weight: 650; }
+.account-who span { color: var(--muted); font-size: 0.9375rem; max-width: 62ch; }
+.account-do { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.account-do > a { color: var(--muted); font-size: 0.9375rem; }
+.btn-google { background: #fff; color: #1f1f1f; box-shadow: inset 0 0 0 1px #747775; }
+.account details { flex-basis: 100%; }
+.account summary { width: fit-content; cursor: pointer; color: var(--muted); font-size: 0.9375rem; }
+.account details p { max-width: 65ch; margin: 8px 0; }
+.privacy p { max-width: 65ch; margin-bottom: 10px; }

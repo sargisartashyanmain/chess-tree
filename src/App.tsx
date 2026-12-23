@@ -3,6 +3,8 @@ import { Icon } from './Icon'
 import { startLook } from './look'
 import { LANGS, lang, setLanguage, t, type Lang } from './i18n'
 import { useProgress } from './progress'
+import { startAccount, useAccount } from './account'
+import Avatar from './Avatar'
 import Flame from './Flame'
 import { Garland } from './Festive'
 import Rostok from './Rostok'
@@ -12,6 +14,7 @@ import { beforeRoute, useRoute } from './router'
 import { playSound, setSound, soundOn } from './sound'
 
 startLook()
+startAccount()
 
 const NAV = [
   ['roadmap', t('Путь')],
@@ -31,6 +34,7 @@ const LOAD: Record<string, () => Promise<Page>> = {
   review: () => import('./pages/Review'),
   settings: () => import('./pages/Settings'),
   me: () => import('./pages/Me'),
+  privacy: () => import('./pages/Privacy'),
   classics: () => import('./pages/Classics'),
   own: () => import('./pages/OwnMistakes'),
   vision: () => import('./pages/Vision'),
@@ -78,7 +82,7 @@ class Failure extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 const TITLES: Record<string, string> = {
   test: t('Узнать свой рейтинг'), review: t('Повторение'), stats: t('Мои результаты'), games: t('Разбор своих партий'),
-  me: t('Мой сад'), classics: t('Великие партии'),
+  me: t('Профиль'), privacy: t('Какие данные хранит сайт'), classics: t('Великие партии'),
   settings: t('Настройки'), own: t('Ошибки из своих партий'), vision: t('Зрение доски'),
   friend: t('Игра с другом'), repertoire: t('Мой репертуар'), board: t('Свободная доска'), mistakes: t('Ошибки'),
 }
@@ -97,6 +101,7 @@ function SoundButton() {
 export default function App() {
   const route = useRoute()
   const { rating, days } = useProgress()
+  const { user } = useAccount()
   const row = streak(days, dayKey())
   const flame = t('Дней подряд: {n}', { n: row })
   const path = route.join('/')
@@ -136,6 +141,7 @@ export default function App() {
           <a className="top-rating" href="#/stats" title={t('Мои результаты')}>{t('Рейтинг')} <b>{rating}</b></a>
           <button className="tool" title={t('Поиск, Ctrl+K')} aria-label={t('Поиск')} aria-keyshortcuts="Control+K" onClick={() => setSearching(true)}><Icon name="search" /></button>
           <SoundButton />
+          <a className="tool" href="#/me" title={t('Профиль')} aria-label={t('Профиль')} aria-current={route[0] === 'me' ? 'page' : undefined}>{user ? <Avatar user={user} /> : <Icon name="person" />}</a>
           <a className="tool" href="#/settings" title={t('Настройки')} aria-label={t('Настройки')}><Icon name="settings" /></a>
           <select className="only-large" aria-label={t('Язык')} value={lang} onChange={(e) => setLanguage(e.target.value as Lang)}>
             {Object.entries(LANGS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
