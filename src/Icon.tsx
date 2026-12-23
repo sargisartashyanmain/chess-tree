@@ -27,6 +27,7 @@ export const PATHS = {
   start: 'M8 5l11 7-11 7z',
   pause: 'M9 5v14M15 5v14',
   check: 'M5 12.500l4.500 4.500L19 7.500',
+  heat: 'M4 4h16v16H4zM4 12h16M12 4v16M6 10l4-4M14 18l4-4M14 15l1-1M17 18l1-1',
   board: 'M4 4h16v16H4zM12 4v16M4 12h16',
 }
 export type IconName = keyof typeof PATHS

@@ -94,7 +94,7 @@ export default function ShareCard({ card, onClose }: { card: Card; onClose: () =
       <svg ref={svg} viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg" role="img" aria-label={`${card.title}. ${card.big}. ${card.note}`} fontFamily="'Golos Text Variable', system-ui, sans-serif">
         <rect width="1200" height="630" fill="#14281f" />
         <text x="60" y="92" fontSize="30" fill="#b5c7b9">{card.title}</text>
-        <text x="60" y="212" fontSize={card.big.length > 9 ? (card.big.length > 15 ? 58 : 76) : 128} fontWeight="650" fontFamily={serif} fill="#ecd9b4">{card.big}</text>
+        <text x="60" y="212" fontSize={card.big.length > 9 ? (card.big.length > 15 ? 58 : 68) : 128} fontWeight="650" fontFamily={serif} fill="#ecd9b4">{card.big}</text>
         <text x="60" y="262" fontSize="28" fill="#f5efe0">{card.note}</text>
         {card.facts.map(([name, value], i) => (
           <g key={name} transform={`translate(60 ${338 + i * 56})`}>

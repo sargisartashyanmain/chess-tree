@@ -4,13 +4,15 @@ import Badge from './Badge'
 import Board from './Board'
 import Coach from './Coach'
 import { Icon } from './Icon'
+import Diagram from './Diagram'
+import Scales from './Scales'
 import { San } from './San'
 import Screen from './Screen'
 import { aboutMove, points, summary } from './coach'
 import { describe } from './describe'
 import { boardKey } from './drawing'
 import { team } from './engine'
-import { accuracy, judge, leaveOwn, leaveTheory, type Judged } from './gameReview'
+import { accuracy, bestMoment, judge, leaveOwn, leaveTheory, type Judged } from './gameReview'
 import { t } from './i18n'
 import { lively } from './look'
 import { QUALITIES, QUALITY, isBad, isWeak, type Quality } from './quality'
@@ -26,6 +28,13 @@ const ShareCard = lazy(() => import('./ShareCard'))
 const finished = new Map<string, Judged[]>()
 /** Точки на графике: только то, на что стоит посмотреть. */
 const NOTABLE: Quality[] = ['brilliant', 'great', 'mistake', 'miss', 'blunder']
+
+const MOMENT = {
+  mate: t('Мат! Лучшее завершение партии.'),
+  brilliant: t('Жертва, которая себя оправдала.'),
+  great: t('Единственный сильный ход, и вы его нашли.'),
+  punish: t('Соперник ошибся, и вы сразу этим воспользовались.'),
+}
 
 interface Props {
   moves: Move[]
@@ -47,7 +56,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
   const [attempt, setAttempt] = useState(0)
   const [at, setAt] = useState(0)
   const [flipped, setFlipped] = useState(false)
-  const [card, setCard] = useState(false)
+  const [card, setCard] = useState<'game' | 'moment' | null>(null)
   const [playing, setPlaying] = useState(false)
   /** Показываем на доске лучший ход вместо сыгранного. */
   const [hint, setHint] = useState(false)
@@ -77,6 +86,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
   }, [moves, attempt])
 
   const show = (n: number) => {
+    clearTimeout(replay.current)
     setHint(false)
     setAt(Math.max(0, Math.min(moves.length, n)))
   }
@@ -127,6 +137,16 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
   const off = opening && opening.expected.length ? moves[opening.ply] : undefined
   const exact = accuracy(moves, judged, side) ?? 0
   const exactRival = accuracy(moves, judged, side === 'w' ? 'b' : 'w')
+  const moment = useMemo(() => (ready ? bestMoment(moves, judged, side) : null), [ready, judged])
+  const star = moment && moves[moment.index]
+  /** Сначала ставим позицию до хода, потом сам ход: видно, как он случился. */
+  const replay = useRef(0)
+  useEffect(() => () => clearTimeout(replay.current), [])
+  function showMoment() {
+    go(moment!.index)
+    if (matchMedia('(max-width: 900px)').matches) window.scrollTo({ top: 0, behavior: lively() ? 'smooth' : 'auto' })
+    replay.current = window.setTimeout(() => show(moment!.index + 1), 700)
+  }
   const best = hint ? info?.better : null
 
   const theoryNote = (
@@ -178,6 +198,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
       }
       side={ready &&
         <>
+          <Scales over={!!move?.san.endsWith('#')} info={info} before={at > 1 ? judged[at - 2].white : 50} />
           <Graph moves={moves} judged={judged} at={at} onGo={go} />
           <ol className="game-moves" ref={list}>
             {moves.map((m, i) => (
@@ -233,6 +254,17 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
             <button className="btn btn-main btn-big" onClick={() => go(1)}>{t('Смотреть по ходам')}</button>
             {errors.length > 0 && <button className="btn btn-big" onClick={() => go(errors[0])}>{t('К первой ошибке')}</button>}
           </div>
+          {star && (
+            <section className="moment">
+              <Diagram fen={star.after} side={side} marks={[star.from, star.to]} />
+              <div>
+                <h2>{t('Лучший момент')}</h2>
+                <p className="moment-move"><Badge quality={judged[moment.index].quality} silent /><span className="num">{moveNumber(star)}</span> <b><San move={star} /></b></p>
+                <p>{nb(MOMENT[moment.why])}</p>
+                <p className="moment-links"><button className="btn" onClick={showMoment}><Icon name="start" />{t('Показать')}</button><button className="link" onClick={() => setCard('moment')}>{t('Картинка')}</button></p>
+              </div>
+            </section>
+          )}
           <table className="tally">
             <thead><tr><th scope="col"><span className="sr-only">{t('Качество хода')}</span></th><th scope="col">{t('Вы')}</th><th scope="col">{t('Соперник')}</th></tr></thead>
             <tbody>
@@ -244,7 +276,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
           {saved > 0 && <p className="saved"><span>{nb(t('Ошибки из партии стали задачами: {n}.', { n: saved }))}</span> <a className="btn" href="#/own">{t('Потренировать')}</a></p>}
           {theoryNote}
           <p className="meta">
-            <button className="link" onClick={() => setCard(true)}>{t('Карточка партии')}</button>
+            <button className="link" onClick={() => setCard('game')}>{t('Карточка партии')}</button>
             {opening && <a href={opening.href}>{nb(opening.name)}</a>}
             {url && <a href={url} target="_blank" rel="noreferrer">{t('Открыть партию на сайте')}</a>}
           </p>
@@ -253,8 +285,12 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
       {card && (
         <Suspense fallback={null}>
           <ShareCard
-            onClose={() => setCard(false)}
-            card={{
+            onClose={() => setCard(null)}
+            card={card === 'moment' && star ? {
+              title: t('Лучший момент'), big: `${Math.ceil((moment.index + 1) / 2)}${star.color === 'w' ? '.' : '…'} ${star.from}–${star.to}${star.san.match(/[+#]$/)?.[0] ?? ''}`, note: QUALITY[judged[moment.index].quality].name,
+              fen: star.after, side, marks: [star.from, star.to],
+              facts: [[t('Моя точность'), `${exact}%`], [t('Ходов'), Math.ceil(moves.length / 2)]],
+            } : {
               title: opening ? nb(opening.name.split('. ')[0]) : t('Моя партия'), big: `${exact}%`, note: t('точность'),
               fen: moves.at(-1)!.after, side, marks: [moves.at(-1)!.from, moves.at(-1)!.to],
               facts: [[t('Точность соперника'), `${exactRival ?? 0}%`], [t('Ходов'), Math.ceil(moves.length / 2)], [t('Лучших ходов'), count('best', true) + count('great', true) + count('brilliant', true)], [t('Ошибок'), errors.length]],

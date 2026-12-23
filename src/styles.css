@@ -1019,3 +1019,88 @@ li:hover > .medal .medal-shine { animation-delay: 0ms; }
   .top-flame + .top-rating { font-size: 0; }
   .top-flame + .top-rating b { font-size: 0.9375rem; }
 }
+
+/* Характер дебюта: знак, цвет и острота */
+.sign { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mood-heat { display: flex; align-items: center; gap: 5px; }
+.mood-heat i { width: 9px; height: 9px; transform: rotate(45deg); border-radius: 2px; border: 1.5px solid currentColor; opacity: 0.55; }
+.mood-heat i.is-on { background: currentColor; opacity: 1; }
+.mood-heat i:first-of-type { margin-left: 5px; }
+.cover-text { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.cover { isolation: isolate; }
+.cover-text .sign { position: absolute; z-index: -1; left: -8px; bottom: -34px; width: 138px; height: 138px; opacity: 0.16; stroke-width: 1.2; }
+.cover-text .mood { margin-top: auto; padding-top: 10px; }
+.cover-text .mood p { margin: 0; color: #fff; font-size: 0.875rem; line-height: 1.3; }
+.cover-text .mood .mood-heat { margin-top: 6px; }
+.cover { overflow: hidden; }
+.cover:has(a:focus-visible) { overflow: visible; }
+
+.screen-title { display: flex; align-items: center; gap: 12px; }
+.screen-title h1 { min-width: 0; }
+.screen-title .tool { flex: none; margin-left: auto; }
+.tool[aria-pressed='true'] { background: var(--beech); color: var(--ink); }
+.screen-title .sign { width: 46px; height: 46px; padding: 8px; border-radius: 50%; background: hsl(var(--hue) 42% 33%); color: #fff; }
+.screen-head .mood { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; margin-top: 6px; color: var(--muted); font-size: 0.9375rem; }
+.has-temper .task { background: color-mix(in srgb, hsl(var(--hue) 55% 45%) 14%, var(--cloth-2)); }
+.has-temper .board-frame { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 0 0 2px hsl(var(--hue) 45% 45%), 0 10px 28px rgb(0 0 0 / 0.28); }
+
+/* Планы сторон */
+.plan-layer { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
+.plan-layer path { fill: rgb(190 52 38 / 0.32); stroke: #b32e20; stroke-width: 0.035; stroke-dasharray: 0.1 0.07; animation: plan-in 260ms ease-out both; }
+.plan-layer .is-mine { fill: rgb(24 110 150 / 0.78); stroke: #fff; stroke-width: 0.025; stroke-dasharray: none; }
+@keyframes plan-in { from { opacity: 0; } }
+.plans { display: grid; gap: 8px; }
+.plans-head { display: flex; flex-wrap: wrap; gap: 6px; }
+.plans-head button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 8px; background: var(--cloth); font-size: 0.9375rem; font-weight: 500; }
+.plans-head button[aria-pressed='true'] { background: var(--cloth-3); box-shadow: inset 0 0 0 2px var(--seam); }
+.plans-head svg { width: 22px; height: 12px; fill: #c9402f; }
+.plans-head .is-mine svg { fill: #2b8fbd; }
+.todo { display: flex; flex-wrap: wrap; gap: 6px; }
+.todo li { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1.5px dashed #c9402f; font-weight: 600; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.todo.is-mine li { border: 1.5px solid #2b8fbd; }
+.todo li.is-done { border-color: transparent; background: var(--cloth); color: var(--muted); font-weight: 450; }
+.todo .glyph { width: 16px; height: 16px; color: var(--good); }
+
+/* Карта полей */
+.heat-mark { position: absolute; z-index: 4; display: flex; justify-content: flex-end; width: 12.5%; height: 12.5%; padding: 2px 5px; pointer-events: none; color: #fff; font-size: 0.8125rem; line-height: 1.1; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+.heat-help { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.heat-help span { display: inline-flex; align-items: center; gap: 6px; }
+.heat-help i { width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5); }
+
+/* Весы и лучший момент */
+.scales { display: grid; flex: none; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: 16px; margin-bottom: 10px; }
+.scales > svg { display: block; width: 100%; overflow: visible; }
+.scales-post { fill: none; stroke: var(--walnut); stroke-width: 4.500; stroke-linecap: round; }
+.scales circle { fill: var(--walnut); }
+.scales-pan path { fill: none; stroke: var(--muted); stroke-width: 1.200; }
+.scales-pan .scales-dish { fill: var(--walnut); stroke: none; }
+.scales-beam, .scales-pan { transition: transform 700ms cubic-bezier(.3,1.5,.5,1); }
+.scales-beam { transform: rotate(var(--tilt)); transform-origin: 80px 18px; }
+.scales-pan { transform: rotate(calc(var(--tilt) * -1)); }
+.scales p { display: grid; gap: 2px; }
+.scales b { font-family: var(--serif); font-size: 1.25rem; font-weight: 650; line-height: 1.2; }
+.scales span { color: var(--muted); font-size: 0.9375rem; }
+.moment { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px; border-radius: 10px; background: var(--cloth); }
+.moment h2 { font-size: 1.25rem; }
+.moment > div { display: grid; gap: 6px; }
+.moment-move { display: flex; align-items: center; gap: 6px; font-size: 1.125rem; }
+.moment-move .badge { width: 24px; height: 24px; }
+.moment-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+@media (max-width: 480px) {
+  .heat-mark { padding: 1px 3px; font-size: 0.6875rem; }
+  .screen-title .sign { width: 38px; height: 38px; padding: 6px; }
+  .screen-head .mood > p:first-child { display: none; }
+  .plans-head button { gap: 6px; min-height: 44px; padding: 0 10px; font-size: 0.875rem; }
+  .cover { grid-template-columns: minmax(0, 1fr) 128px; }
+  .cover h3 { font-size: 1.125rem; }
+  .moment { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+  .scales { grid-template-columns: 108px minmax(0, 1fr); gap: 12px; }
+}
+.cover:has(.mood) { grid-template-columns: minmax(0, 1fr) 152px; }
+.cover:has(.mood) h3 { font-size: 1.3125rem; }
+@media (max-width: 480px) {
+  .cover:has(.mood) { grid-template-columns: minmax(0, 1fr) 124px; }
+  .cover:has(.mood) h3 { font-size: 1.125rem; }
+}
+.accuracy strong span { color: inherit; font-size: inherit; }
+.scales .scales-light { fill: #ecd9b4; }

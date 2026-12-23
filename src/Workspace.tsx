@@ -24,12 +24,14 @@ interface Props {
   qualityOf?: (move: Move) => Quality | undefined
   /** Значок на доске. */
   mark?: { square: string; quality: Quality }
+  /** Без карты полей: игра с живым соперником и проверка силы. */
+  heat?: boolean
   controls: ReactNode
   children: ReactNode
 }
 
 /** Экран задачи или окончания: доска, задание и дерево сыгранных и возможных ходов. */
-export default function Workspace({ game, title, back, side, active, fan, onMove, arrow, wrong, qualityOf, mark, controls, children }: Props) {
+export default function Workspace({ game, title, back, side, active, fan, onMove, arrow, wrong, qualityOf, mark, heat, controls, children }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
   const [hover, setHover] = useState<Move[] | null>(null)
   const last = game.nodes[game.current].trail.at(-1)
@@ -38,6 +40,7 @@ export default function Workspace({ game, title, back, side, active, fan, onMove
   return (
     <Screen
       title={title}
+      heat={heat}
       back={back}
       board={
         <Board

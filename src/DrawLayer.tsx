@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { COLORS, draw, useDrawing, type Color, type Shape } from './drawing'
 
 /** Стрелка в клетках доски: от центра поля до центра поля. */
-function arrowPath([x1, y1]: number[], [x2, y2]: number[]) {
+export function arrowPath([x1, y1]: number[], [x2, y2]: number[]) {
   const len = Math.hypot(x2 - x1, y2 - y1)
   const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len]
   const p = (along: number, aside: number) => `${x1 + ux * along - uy * aside} ${y1 + uy * along + ux * aside}`

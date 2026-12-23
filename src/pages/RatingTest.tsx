@@ -112,6 +112,7 @@ function Question({ puzzle, answers, onAnswer }: { puzzle: Puzzle; answers: Answ
 
   return (
     <Workspace
+      heat={false}
       game={game}
       title={t('Задача {n} из {total}', { n: answers.length + 1, total: TEST_LENGTH })}
       back={{ href: '#/', name: t('Прервать') }}

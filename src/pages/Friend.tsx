@@ -246,6 +246,7 @@ function Online({ session, match, onQuit }: { session: Session; match: Match; on
 
   return (
     <Workspace
+      heat={false}
       game={game}
       title={t('Игра с другом')}
       back={{ name: t('Выйти'), onClick: () => (end || status === 'left' || window.confirm(t('Выйти и закончить партию?'))) && onQuit() }}

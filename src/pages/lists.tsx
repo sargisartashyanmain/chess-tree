@@ -8,6 +8,8 @@ import { LESSONS, diagram, solved, studied } from '../lessons'
 import { useProgress } from '../progress'
 import { byTheme } from '../puzzles'
 import { href } from '../router'
+import { Mood, Sign } from '../Mood'
+import { TEMPERS } from '../temper'
 import { nb } from '../text'
 import { t } from '../i18n'
 
@@ -23,10 +25,14 @@ export function LessonCard({ id }: { id: string }) {
   const total = l.keys.length
   const { fen, side } = diagram(l)
   const learn = href(l.section, id)
+  const temper = TEMPERS[id]
   return (
     <li className="card">
-      <div className="cover" style={{ '--hue': hue(id) } as CSSProperties}>
-        <h3><a href={learn}>{nb(l.name)}</a></h3>
+      <div className="cover" style={{ '--hue': temper?.hue ?? hue(id) } as CSSProperties}>
+        <div className="cover-text">
+          <h3><a href={learn}>{nb(l.name)}</a></h3>
+          {temper && <><Sign temper={temper} /><Mood temper={temper} /></>}
+        </div>
         <Diagram fen={fen} side={side} />
       </div>
       <div className="card-text">

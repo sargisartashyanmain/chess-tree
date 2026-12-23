@@ -110,6 +110,7 @@ function Coords({ onEnd }: Props) {
   }
   return (
     <Screen
+      heat={false}
       title={t('Координаты')} back={BACK} drawId="coords"
       board={<Board fen={EMPTY_BOARD} flipped={flipped} active={false} bare selected={null} onSelect={() => {}} onMove={() => false} onPick={pick} tint={last ? { [last.square]: last.ok ? 'rgb(90 170 80 / 0.75)' : 'rgb(200 50 40 / 0.7)' } : undefined} />}
       controls={<button className="btn" onClick={() => onEnd(score)}>{t('Закончить')}</button>}
@@ -160,6 +161,7 @@ function Checks({ onEnd }: Props) {
   }
   return (
     <Screen
+      heat={false}
       title={t('Шахи и взятия')} back={BACK} drawId={at.id}
       board={<Board fen={at.first.after} lastMove={at.first} flipped={side === 'b'} selected={selected} onSelect={setSelected} onMove={onMove} arrows={[]} />}
       controls={<><button className="btn" onClick={() => { setAt(nextPosition(at.id)); setFound([]); setNote(''); fine() }}>{t('Другая позиция')}</button><button className="btn" onClick={() => onEnd(score)}>{t('Закончить')}</button></>}
@@ -212,6 +214,7 @@ function Blind({ onEnd }: Props) {
   }
   return (
     <Screen
+      heat={false}
       title={t('Вслепую')} back={BACK} drawId="blind"
       board={<Board fen={shown ? fen : moves[0].before} active={false} selected={null} onSelect={() => {}} onMove={() => false} tint={{ [square]: 'rgb(214 205 74 / 0.72)' }} />}
       controls={<button className="btn" onClick={() => onEnd(score)}>{t('Закончить')}</button>}

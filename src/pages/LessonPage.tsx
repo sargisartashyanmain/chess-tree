@@ -4,10 +4,12 @@ import Analysis from '../Analysis'
 import Board from '../Board'
 import MoveTree from '../MoveTree'
 import { Icon } from '../Icon'
-import { San } from '../San'
+import { PieceIcon, San } from '../San'
 import Screen from '../Screen'
 import { GROUPS } from '../data/theory'
 import { boardKey } from '../drawing'
+import { planAt, type Step } from '../plans'
+import { TEMPERS } from '../temper'
 import { goToTrail, playTrail } from '../game'
 import { branchName, chapterKey, fork, lessonTree, type Lesson } from '../lessons'
 import { recordLesson, setRepertoire, useProgress } from '../progress'
@@ -19,6 +21,9 @@ import { t } from '../i18n'
 
 type Tab = 'answers' | 'tree' | 'notes'
 const BACK = { gambits: t('Дебюты'), middlegame: t('Миттельшпиль'), endgame: t('Эндшпиль') }
+
+/** Какие планы показывать: выбор держится, пока человек ходит по урокам. */
+let kept = { mine: false, theirs: false }
 
 /** Урок: ходы показываются и объясняются, угадывать ничего не нужно. */
 export default function LessonPage({ lesson, chapterId }: { lesson: Lesson; chapterId?: string }) {
@@ -35,9 +40,16 @@ export default function LessonPage({ lesson, chapterId }: { lesson: Lesson; chap
   const [tab, setTab] = useState<Tab>(gambit && !chapterId ? 'answers' : 'tree')
   const [hover, setHover] = useState<Move[] | null>(null)
   const chapter = lesson.chapters[index]
+  const [plans, setPlans] = useState(kept)
   const { moves, notes } = chapter
   const last = off.at(-1) ?? moves[step - 1]
   const atEnd = step === moves.length
+
+  const fen = last?.after ?? chapter.fen
+  const rival = chapter.side === 'w' ? 'b' : 'w'
+  const mine = gambit && plans.mine ? planAt(lesson.id, chapter.side, fen) : null
+  const theirPlan = gambit && plans.theirs ? planAt(lesson.id, rival, fen) : null
+  const show = (patch: Partial<typeof kept>) => setPlans((kept = { ...plans, ...patch }))
 
   const game = useMemo(() => {
     const trail = [...moves.slice(0, step), ...off]
@@ -118,6 +130,7 @@ export default function LessonPage({ lesson, chapterId }: { lesson: Lesson; chap
   return (
     <Screen
       title={lesson.name}
+      temper={TEMPERS[lesson.id]}
       back={{ href: href(lesson.section), name: BACK[lesson.section] }}
       board={
         <Board
@@ -128,6 +141,7 @@ export default function LessonPage({ lesson, chapterId }: { lesson: Lesson; chap
           onSelect={setSelected}
           onMove={play}
           arrows={ahead}
+          plans={[...(mine ?? []).map((s) => ({ path: s.path, mine: true })), ...(theirPlan ?? []).map((s) => ({ path: s.path, mine: false }))]}
         />
       }
       drawId={boardKey(last?.after ?? chapter.fen)}
@@ -221,6 +235,16 @@ export default function LessonPage({ lesson, chapterId }: { lesson: Lesson; chap
         {off.length ? <Analysis move={off.at(-1)!} side={chapter.side} onReply={play} /> : <p>{note ? nb(note) : ''}</p>}
       </div>
       {gambit && (
+        <div className="plans">
+          <div className="plans-head" role="group" aria-label={t('Планы на доске')}>
+            <button className="is-mine" aria-pressed={plans.mine} onClick={() => show({ mine: !plans.mine })}><Swatch />{t('Мой план')}</button>
+            <button aria-pressed={plans.theirs} onClick={() => show({ theirs: !plans.theirs })}><Swatch />{t('План соперника')}</button>
+          </div>
+          {mine && <Plan steps={mine} name={t('Мой план')} mine />}
+          {theirPlan && <Plan steps={theirPlan} name={t('План соперника')} />}
+        </div>
+      )}
+      {gambit && (
         <p className="meta">
           <a href={href('review', lesson.id, chapter.id)}>{t('Сыграть по памяти')}</a>
           <a href={href('play', lesson.id)}>{t('Партия с компьютером')}</a>
@@ -236,5 +260,22 @@ export default function LessonPage({ lesson, chapterId }: { lesson: Lesson; chap
         {!(atEnd && index + 1 === lesson.chapters.length) && <a href={href(lesson.section, lesson.id, 'practice')}>{practice}</a>}
       </p>
     </Screen>
+  )
+}
+
+const Swatch = () => <svg viewBox="0 0 22 12" aria-hidden="true"><path d="M1 4.500h11V1l9 5-9 5V7.500H1z" /></svg>
+
+/** План списком: что впереди и что уже сделано. */
+function Plan({ steps, name, mine = false }: { steps: Step[]; name: string; mine?: boolean }) {
+  if (!steps.length) return <p className="muted">{nb(t('Фигуры разошлись: дальше действуйте по позиции.'))}</p>
+  return (
+    <ul className={`todo${mine ? ' is-mine' : ''}`} aria-label={name}>
+      {steps.map((s) => (
+        <li key={s.piece + s.path.at(-1)} className={s.done ? 'is-done' : undefined}>
+          {s.castle ? t('рокировка') : <>{s.piece !== 'P' && <PieceIcon piece={s.piece} />}{(s.done ? s.path : s.path.slice(1)).join(' – ')}</>}
+          {s.done && <><Icon name="check" /><span className="sr-only">{t('сделано')}</span></>}
+        </li>
+      ))}
+    </ul>
   )
 }

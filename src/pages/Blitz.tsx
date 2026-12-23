@@ -140,6 +140,7 @@ function Round({ run, left, onAnswer, onStop }: { run: Run; left: number; onAnsw
 
   return (
     <Workspace
+      heat={false}
       game={game}
       title={t('Задачи на время')}
       back={{ href: '#/', name: t('Главная') }}

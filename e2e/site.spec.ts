@@ -23,6 +23,28 @@ test('урок листается до конца и засчитывается'
   await expect(page.locator('.facts')).toContainText('Изучено вариантов и примеров1')
 })
 
+test('планы в уроке: стрелка исчезает, когда ход сделан, карта полей включается', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#/gambits/evans')
+  await page.getByRole('button', { name: 'Мой план', exact: true }).click()
+  await page.getByRole('button', { name: 'План соперника' }).click()
+  const pawn = page.getByRole('list', { name: 'Мой план' }).getByRole('listitem').filter({ hasText: 'c3' })
+  await expect(pawn).not.toContainText('сделано')
+  const arrows = await page.locator('.plan-layer .is-mine').count()
+  for (let i = 0; i < 9; i++) await page.locator('.controls .btn-main').click()
+  await expect(pawn).toContainText('сделано')
+  expect(await page.locator('.plan-layer .is-mine').count()).toBeLessThan(arrows)
+  await page.getByRole('button', { name: 'Карта полей' }).click()
+  await expect(page.locator('.heat-mark').first()).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  expect(violations.map((v) => `${v.id} ${v.nodes[0].target}`)).toEqual([])
+  // В упражнениях подсказок нет, даже если карту оставили включённой.
+  await page.goto('/#/vision/coords')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('.heat-mark')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Карта полей' })).toHaveCount(0)
+})
+
 test('задача решается, рейтинг растёт, приходит награда', async ({ page }) => {
   const puzzle = puzzles.find((p) => p.moves.split(' ').length === 1)!
   await page.goto(`/#/puzzles/${puzzle.id}`)
@@ -63,6 +85,7 @@ test('партия с компьютером: ответ, сдача и разб
   await expect(page.locator('.accuracy')).toContainText('Ваша точность', { timeout: 40_000 })
   await page.getByRole('button', { name: 'Смотреть по ходам' }).click()
   await expect(page.locator('.coach-says')).not.toBeEmpty()
+  await expect(page.locator('.scales p')).not.toBeEmpty()
   await page.getByRole('button', { name: 'К началу' }).click()
   await page.getByRole('link', { name: 'Потренировать' }).click()
   await expect(page.getByText('В партии здесь была ошибка')).toBeVisible()
@@ -85,6 +108,8 @@ test('доска работает с клавиатуры', async ({ page }) => 
   const board = page.getByRole('application')
   await expect(board).toBeVisible()
   await page.locator('.back').focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Карта полей' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(board).toBeFocused()
   await page.keyboard.press('Enter')

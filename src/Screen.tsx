@@ -1,7 +1,10 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { Icon } from './Icon'
+import { Mood, Sign } from './Mood'
 import { COLORS, erase, setColor, setPencil, useDrawing, type Color } from './drawing'
+import { HEAT, HeatContext, setHeat, useHeat } from './heat'
 import { t } from './i18n'
+import type { Temper } from './temper'
 
 interface Props {
   title: string
@@ -15,22 +18,32 @@ interface Props {
   children: ReactNode
   /** Всё, что прокручивается: дерево, ответы, конспект. */
   side: ReactNode
+  /** Характер дебюта: его знак и цвет окрашивают экран. */
+  temper?: Temper
+  /** Можно ли включить карту полей. */
+  heat?: boolean
 }
 
 /** Общий экран с доской: слева крупная доска, справа задание и дерево. */
-export default function Screen({ title, back, board, drawId, controls, children, side }: Props) {
+export default function Screen({ title, back, board, drawId, controls, children, side, temper, heat = true }: Props) {
   const { on, color, shapes } = useDrawing()
+  const warm = useHeat() && heat
   useEffect(() => () => setPencil(false), [])
   const names: Record<Color, string> = { green: t('Зелёный'), red: t('Красный'), blue: t('Синий'), yellow: t('Жёлтый') }
 
   return (
-    <main className="screen">
+    <main className={`screen${temper ? ' has-temper' : ''}`} style={temper && ({ '--hue': temper.hue } as CSSProperties)}>
       <header className="screen-head">
         {back.href ? <a className="back" href={back.href}><Icon name="back" />{back.name}</a> : <button className="back" onClick={back.onClick}><Icon name="back" />{back.name}</button>}
-        <h1>{title}</h1>
+        <div className="screen-title">
+          {temper && <Sign temper={temper} />}
+          <h1>{title}</h1>
+          {heat && <button className="tool" aria-pressed={warm} aria-label={t('Карта полей')} title={t('Карта полей: кто какие поля держит')} onClick={() => setHeat(!warm)}><Icon name="heat" /></button>}
+        </div>
+        {temper && <Mood temper={temper} />}
       </header>
       <section className="stage" aria-label={t('Доска')}>
-        {board}
+        <HeatContext value={warm}>{board}</HeatContext>
         {on ? (
           <div className="controls palette" role="group" aria-label={t('Рисование на доске')}>
             {(Object.keys(COLORS) as Color[]).map((c) => (
@@ -46,6 +59,12 @@ export default function Screen({ title, back, board, drawId, controls, children,
           </div>
         )}
         {on && <p className="draw-help">{t('Проведите от поля к полю — будет стрелка, нажмите на поле — кружок. Повторите, чтобы стереть.')}</p>}
+        {warm && !on && (
+          <p className="draw-help heat-help">
+            {([['w', t('держат белые')], ['b', t('держат чёрные')], ['even', t('поровну')]] as const).map(([key, name]) => <span key={key}><i style={{ background: `rgb(${HEAT[key]})` }} />{name}</span>)}
+            <span>{t('Число — перевес в фигурах')}</span>
+          </p>
+        )}
       </section>
       <section className="task">{children}</section>
       <section className="side" aria-label={t('Ходы')}>{side}</section>

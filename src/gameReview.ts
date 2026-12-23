@@ -4,7 +4,7 @@ import type { Team } from './engine'
 import type { Candidate } from './levels'
 import { LESSONS, fork, openingMoves, type Chapter, type Lesson } from './lessons'
 import { classify, dropOf } from './classify'
-import { isWeak, winning, type Quality } from './quality'
+import { isBad, isWeak, winning, type Quality } from './quality'
 import { pathOf } from './repertoire'
 import type { Repertoire, Side } from './state'
 
@@ -139,4 +139,25 @@ export function leaveOwn(moves: Move[], own: Repertoire): { ply: number; expecte
     .filter((p) => p.startsWith(`${at}/`) && !p.includes('/', at.length + 1))
     .map((p) => new Chess(fen).move(p.slice(at.length + 1)))
   return { ply, expected }
+}
+
+export interface Best {
+  /** Номер хода в партии, с нуля. */
+  index: number
+  why: 'mate' | 'brilliant' | 'great' | 'punish'
+}
+/** Лучший момент: мат, жертва, единственный ход или точный ответ на ошибку. null — ничего такого не было. */
+export function bestMoment(moves: Move[], judged: Judged[], side: Side): Best | null {
+  let best: (Best & { worth: number }) | null = null
+  moves.forEach((m, index) => {
+    if (m.color !== side || !judged[index]) return
+    const { quality } = judged[index]
+    const gift = judged[index - 1]
+    const why = m.san.endsWith('#') ? 'mate' : quality === 'brilliant' || quality === 'great' ? quality : quality === 'best' && gift && isBad(gift.quality) ? 'punish' : null
+    if (!why) return
+    // Среди одинаковых важнее тот, перед которым соперник ошибся сильнее.
+    const worth = { brilliant: 400, mate: 300, great: 200, punish: 100 }[why] + (gift?.drop ?? 0)
+    if (!best || worth > best.worth) best = { index, why, worth }
+  })
+  return best && { index: (best as Best).index, why: (best as Best).why }
 }

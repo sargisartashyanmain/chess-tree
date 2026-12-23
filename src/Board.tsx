@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as Key } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as Key } from 'react'
 import type { Move } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import Badge from './Badge'
-import DrawLayer from './DrawLayer'
+import DrawLayer, { arrowPath } from './DrawLayer'
 import { boardKey } from './drawing'
 import { Alarm, Flash, Shatter, kingInCheck, useForward } from './effects'
+import { HeatContext, control, paint } from './heat'
 import { BOARDS, MS, useLook } from './look'
 import { SETS } from './pieces'
 import { moveName, pieceName } from './San'
@@ -38,6 +39,8 @@ interface Props {
   bare?: boolean
   /** Вместо ходов — просто выбор поля. */
   onPick?: (square: string) => void
+  /** Стрелки планов: лежат под рисунками человека. */
+  plans?: { path: string[]; mine: boolean }[]
   /** Подкрасить поля. */
   tint?: Record<string, string>
 }
@@ -55,7 +58,7 @@ const useWide = () => useSyncExternalStore((l) => {
   return () => wide.removeEventListener('change', l)
 }, () => wide.matches)
 
-export default function Board({ fen, lastMove, flipped, active = true, selected, onSelect, onMove, arrows = [], mark, qualityOf, bare, onPick, tint }: Props) {
+export default function Board({ fen, lastMove, flipped, active = true, selected, onSelect, onMove, arrows = [], mark, qualityOf, bare, onPick, tint, plans }: Props) {
   const look = useLook()
   const pieces = SETS[look.pieces]
   const [light, dark, onLight, onDark] = BOARDS[look.board].colors
@@ -125,6 +128,9 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
     return () => watch.disconnect()
   }, [])
 
+  const warm = useContext(HeatContext)
+  const held = useMemo(() => (warm ? control(fen) : null), [warm, fen])
+
   const squareStyles: Record<string, CSSProperties> = {}
   if (lastMove) {
     squareStyles[lastMove.from] = { backgroundColor: MARK }
@@ -139,6 +145,18 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
 
   for (const [square, color] of Object.entries(tint ?? {})) squareStyles[square] = { ...squareStyles[square], backgroundColor: color }
 
+  // Краска ложится поверх дерева, но под фигуру, точки ходов и шах.
+  for (const [square, pair] of Object.entries(held ?? {})) {
+    const color = paint(pair)
+    if (!color) continue
+    const over = squareStyles[square]?.backgroundImage
+    squareStyles[square] = { ...squareStyles[square], backgroundImage: `${over ? `${over}, ` : ''}linear-gradient(${color}, ${color})` }
+  }
+
+  const middle = (square: string) => {
+    const [x, y] = [square.charCodeAt(0) - 97, 8 - Number(square[1])]
+    return flipped ? [7.5 - x, 7.5 - y] : [x + 0.5, y + 0.5]
+  }
   const place = (square: string) => {
     const [x, y] = [square.charCodeAt(0) - 97, 8 - Number(square[1])]
     return { left: `${(flipped ? 7 - x : x) * 12.5}%`, top: `${(flipped ? 7 - y : y) * 12.5}%` }
@@ -211,6 +229,12 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
       {attacked && <Alarm key={`k${fen}`} style={place(attacked)} />}
       {mark && !selected && (mark.quality === 'brilliant' || mark.quality === 'great') && <Flash key={`f${fen}`} quality={mark.quality} style={place(mark.square)} />}
       {cursor && <i className="board-cursor" style={place(cursor)} />}
+      {held && Object.entries(held).map(([square, [w, b]]) => (w || b) > 0 && <b key={square} className="heat-mark" style={place(square)} aria-hidden="true">{w === b ? '=' : Math.abs(w - b)}</b>)}
+      {plans && plans.length > 0 && (
+        <svg className="plan-layer" viewBox="0 0 8 8" aria-hidden="true">
+          {plans.map(({ path, mine }) => path.slice(1).map((to, i) => <path key={`${path[i]}${to}${mine}`} className={mine ? 'is-mine' : undefined} d={arrowPath(middle(path[i]), middle(to))} />))}
+        </svg>
+      )}
       <DrawLayer id={boardKey(fen)} flipped={!!flipped} />
       {promotion && (
         <div className="promotion" role="dialog" aria-label={t('Превращение пешки')}>
