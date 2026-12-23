@@ -21,8 +21,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return
   // Страницу берём из сети, чтобы обновления приходили сразу; без сети — сохранённую.
+  // no-cache: GitHub Pages разрешает браузеру 10 минут показывать старую страницу, поэтому каждый раз сверяемся с сервером.
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).catch(() => caches.match('./', { cacheName: SITE, ignoreVary: true })))
+    e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).catch(() => caches.match('./', { cacheName: SITE, ignoreVary: true })))
     return
   }
   e.respondWith(
