@@ -4,6 +4,7 @@ import { Mood, Sign } from './Mood'
 import { COLORS, erase, setColor, setPencil, useDrawing, type Color } from './drawing'
 import { HEAT, HeatContext, setHeat, useHeat } from './heat'
 import { t } from './i18n'
+import { setLook, useLook } from './look'
 import type { Temper } from './temper'
 
 interface Props {
@@ -28,6 +29,7 @@ interface Props {
 export default function Screen({ title, back, board, drawId, controls, children, side, temper, heat = true }: Props) {
   const { on, color, shapes } = useDrawing()
   const warm = useHeat() && heat
+  const solid = useLook().view === 'solid'
   useEffect(() => () => setPencil(false), [])
   const names: Record<Color, string> = { green: t('Зелёный'), red: t('Красный'), blue: t('Синий'), yellow: t('Жёлтый') }
 
@@ -38,6 +40,7 @@ export default function Screen({ title, back, board, drawId, controls, children,
         <div className="screen-title">
           {temper && <Sign temper={temper} />}
           <h1>{title}</h1>
+          <button className="tool" aria-pressed={solid} aria-label={t('Объёмная доска')} title={t('Объёмная доска')} onClick={() => setLook({ view: solid ? 'flat' : 'solid' })}><Icon name="solid" /></button>
           {heat && <button className="tool" aria-pressed={warm} aria-label={t('Карта полей')} title={t('Карта полей: кто какие поля держит')} onClick={() => setHeat(!warm)}><Icon name="heat" /></button>}
         </div>
         {temper && <Mood temper={temper} />}

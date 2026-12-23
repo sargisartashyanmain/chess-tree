@@ -1,12 +1,12 @@
-import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as Key } from 'react'
+import { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as Key } from 'react'
 import type { Move } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import Badge from './Badge'
 import DrawLayer, { arrowPath } from './DrawLayer'
-import { boardKey } from './drawing'
+import { COLORS, boardKey, useDrawing } from './drawing'
 import { Alarm, Flash, Shatter, kingInCheck, useForward } from './effects'
-import { HeatContext, control, paint } from './heat'
-import { BOARDS, MS, useLook } from './look'
+import { HEAT, HeatContext, control, paint } from './heat'
+import { BOARDS, MATTER, MS, lively, textureOf, useLook } from './look'
 import { SETS } from './pieces'
 import { moveName, pieceName } from './San'
 import type { Quality } from './quality'
@@ -15,6 +15,7 @@ import { useMoveSound } from './sound'
 import { movesFor } from './tree'
 import { t } from './i18n'
 
+const Board3D = lazy(() => import('./Board3D'))
 const MARK = 'rgba(214, 205, 74, 0.72)'
 const DOT = 'radial-gradient(circle, #23382c 17%, transparent 19%)'
 const RING = 'radial-gradient(circle, transparent 60%, #23382c 62%, #23382c 68%, transparent 70%)'
@@ -153,11 +154,18 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
     squareStyles[square] = { ...squareStyles[square], backgroundImage: `${over ? `${over}, ` : ''}linear-gradient(${color}, ${color})` }
   }
 
+  // Объёмная доска. Пока рисуют карандашом или выбирают поля, доска плоская: по ней точнее попадать.
+  const { on: pencil, shapes } = useDrawing()
+  const [broken, setBroken] = useState(false)
+  const [project, setProject] = useState<{ of: (square: string) => { left: string; top: string } } | null>(null)
+  const solid = look.view === 'solid' && !bare && !onPick && !pencil && !broken
+
   const middle = (square: string) => {
     const [x, y] = [square.charCodeAt(0) - 97, 8 - Number(square[1])]
     return flipped ? [7.5 - x, 7.5 - y] : [x + 0.5, y + 0.5]
   }
   const place = (square: string) => {
+    if (solid && project) return project.of(square)
     const [x, y] = [square.charCodeAt(0) - 97, 8 - Number(square[1])]
     return { left: `${(flipped ? 7 - x : x) * 12.5}%`, top: `${(flipped ? 7 - y : y) * 12.5}%` }
   }
@@ -169,10 +177,18 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
       if (quality) marks.set(m.to, quality)
     }
 
+  const solidTints: Record<string, { color: string; alpha: number }> = {}
+  if (solid) {
+    for (const [square, [w, b]] of Object.entries(held ?? {})) if (w || b) solidTints[square] = { color: `rgb(${HEAT[w === b ? 'even' : w > b ? 'w' : 'b'].replaceAll(' ', ',')})`, alpha: [0.5, 0.5, 0.66, 0.82][Math.min(3, Math.abs(w - b))] }
+    for (const square of [lastMove?.from, lastMove?.to, selected]) if (square) solidTints[square] = { color: '#d6cd4a', alpha: 0.72 }
+    if (attacked) solidTints[attacked] = { color: '#e02828', alpha: 0.8 }
+    for (const [square, color] of Object.entries(tint ?? {})) solidTints[square] = { color: color.replace(/rgb\((\d+) (\d+) (\d+).*/, 'rgb($1,$2,$3)'), alpha: 0.72 }
+  }
+
   const files = flipped ? 'hgfedcba' : 'abcdefgh'
   return (
-    <div className={`board-frame${framed ? ' has-coords' : ''}`}>
-    {framed && (
+    <div className={`board-frame${framed && !solid ? ' has-coords' : ''}${solid ? ' is-solid' : ''}`}>
+    {framed && !solid && (
       <div className={`frame-coords${look.coords === 'large' ? ' is-large' : ''}`} aria-hidden="true">
         <span className="frame-files">{[...files].map((x) => <i key={x}>{x}</i>)}</span>
         <span className="frame-ranks">{[...files].map((_, i) => <i key={i}>{flipped ? i + 1 : 8 - i}</i>)}</span>
@@ -191,7 +207,22 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
     >
       <p className="sr-only" aria-live="polite">{lastMove && moveName(lastMove)}</p>
       <p className="sr-only" aria-live="assertive">{cursor && `${squareName(fen, cursor, bare)}${cursor === selected ? `, ${t('выбрано')}` : selected && legal.some((m) => m.from === selected && m.to === cursor) ? `, ${t('можно пойти')}` : ''}`}</p>
-      <Chessboard
+      {solid ? (
+        <Suspense fallback={<div className="board3d" />}>
+          <Board3D
+            fen={fen} lastMove={lastMove} flipped={!!flipped} selected={selected} mated={mated ? attacked : null} tints={solidTints}
+            dots={Object.fromEntries(legal.filter((m) => m.from === selected).map((m) => [m.to, Boolean(m.captured)]))}
+            arrows={[
+              ...(plans ?? []).flatMap(({ path, mine }) => path.slice(1).map((to, i) => ({ from: path[i], to, color: mine ? '#2b8fbd' : '#c9402f' }))),
+              ...(shapes[boardKey(fen)] ?? []).flatMap((s) => (s.to ? [{ from: s.from, to: s.to, color: COLORS[s.color] }] : [])),
+              ...arrows.map((m, i) => ({ from: m.from, to: m.to, color: i || m.reply ? '#a8432f' : '#1f6b4c' })),
+            ]}
+            colors={{ light, dark, onDark, texture: textureOf(look.board), white: MATTER[look.pieces][0], black: MATTER[look.pieces][1] }}
+            coords={look.coords !== 'off'} ms={lively() ? MS[look.speed] * 1.6 : 0}
+            movable={(s) => legal.some((m) => m.from === s)} onPress={press} onPlace={(of) => setProject({ of })} onFail={() => setBroken(true)}
+          />
+        </Suspense>
+      ) : <Chessboard
         options={{
           id: 'board',
           position: fen,
@@ -220,22 +251,22 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
             press(square)
           },
         }}
-      />
+      />}
       {[...marks].map(([square, quality]) => {
         return <span key={square} className="board-mark" style={place(square)}><Badge quality={quality} /></span>
       })}
-      {(selected || mated) && <style>{`${selected ? `.board #board-square-${selected} svg{transform:scale(1.1) translateY(-4%)}` : ''}${mated ? `.board #board-square-${attacked} [data-piece] svg{transform:rotate(${files.indexOf(attacked![0]) > 5 ? -82 : 82}deg);animation:king-falls 700ms 250ms cubic-bezier(.5,0,.7,1) backwards}` : ''}`}</style>}
-      {forward?.captured && <Shatter key={fen} move={forward} place={place} />}
-      {attacked && <Alarm key={`k${fen}`} style={place(attacked)} />}
-      {mark && !selected && (mark.quality === 'brilliant' || mark.quality === 'great') && <Flash key={`f${fen}`} quality={mark.quality} style={place(mark.square)} />}
+      {!solid && (selected || mated) && <style>{`${selected ? `.board #board-square-${selected} svg{transform:scale(1.1) translateY(-4%)}` : ''}${mated ? `.board #board-square-${attacked} [data-piece] svg{transform:rotate(${files.indexOf(attacked![0]) > 5 ? -82 : 82}deg);animation:king-falls 700ms 250ms cubic-bezier(.5,0,.7,1) backwards}` : ''}`}</style>}
+      {!solid && forward?.captured && <Shatter key={fen} move={forward} place={place} />}
+      {!solid && attacked && <Alarm key={`k${fen}`} style={place(attacked)} />}
+      {!solid && mark && !selected && (mark.quality === 'brilliant' || mark.quality === 'great') && <Flash key={`f${fen}`} quality={mark.quality} style={place(mark.square)} />}
       {cursor && <i className="board-cursor" style={place(cursor)} />}
-      {held && Object.entries(held).map(([square, [w, b]]) => (w || b) > 0 && <b key={square} className="heat-mark" style={place(square)} aria-hidden="true">{w === b ? '=' : Math.abs(w - b)}</b>)}
-      {plans && plans.length > 0 && (
+      {held && !solid && Object.entries(held).map(([square, [w, b]]) => (w || b) > 0 && <b key={square} className="heat-mark" style={place(square)} aria-hidden="true">{w === b ? '=' : Math.abs(w - b)}</b>)}
+      {!solid && plans && plans.length > 0 && (
         <svg className="plan-layer" viewBox="0 0 8 8" aria-hidden="true">
           {plans.map(({ path, mine }) => path.slice(1).map((to, i) => <path key={`${path[i]}${to}${mine}`} className={mine ? 'is-mine' : undefined} d={arrowPath(middle(path[i]), middle(to))} />))}
         </svg>
       )}
-      <DrawLayer id={boardKey(fen)} flipped={!!flipped} />
+      {!solid && <DrawLayer id={boardKey(fen)} flipped={!!flipped} />}
       {promotion && (
         <div className="promotion" role="dialog" aria-label={t('Превращение пешки')}>
           <p>{t('В кого превратить пешку?')}</p>

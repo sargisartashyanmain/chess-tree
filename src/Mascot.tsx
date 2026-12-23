@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { Hat } from './Festive'
+import type { Holiday } from './seasons'
 
 export type Feeling = 'calm' | 'happy' | 'think' | 'sad' | 'sleep' | 'wow'
 /** 1 — жеребёнок с ростком, 2 — густая грива, 3 — цветы, 4 — крона с плодами. */
@@ -61,7 +63,7 @@ function Face({ feeling, tear }: { feeling: Feeling; tear: boolean }) {
 }
 
 /** Росток — конь с листьями вместо гривы. Растёт вместе с тем, кто занимается. */
-export default function Mascot({ feeling = 'calm', growth = 1, autumn = false }: { feeling?: Feeling; growth?: Growth; autumn?: boolean }) {
+export default function Mascot({ feeling = 'calm', growth = 1, autumn = false, holiday = null }: { feeling?: Feeling; growth?: Growth; autumn?: boolean; holiday?: Holiday | null }) {
   const [a, b, c] = autumn ? ['#e0b13c', '#d08a35', '#eccb66'] : ['#6fb55b', '#4c9450', '#9ad06f']
   const droop = feeling === 'sad' || feeling === 'sleep' ? 22 : 0
   const small = growth === 1
@@ -92,7 +94,7 @@ export default function Mascot({ feeling = 'calm', growth = 1, autumn = false }:
           <Face feeling={feeling} tear={autumn && feeling === 'sad'} />
           {/* Чёлка поверх головы */}
           {!small && <><Leaf x={84} y={62} turn={-100 - droop} size={0.8} color={c} /><Leaf x={80} y={84} turn={-128 - droop * 0.5} size={0.85} color={a} /><Leaf x={74} y={108} turn={-140} size={0.8} color={c} /><Leaf x={74} y={131} turn={-140} size={0.72} color={b} /></>}
-          {growth < 4 && (
+          {growth < 4 && !holiday && (
             <g transform={`rotate(${droop * 1.6} 106 48)`}><g className="mascot-sprout">
               <path d="M106 49C106 38 107 32 109 26" fill="none" stroke={LINE} strokeWidth="6.500" strokeLinecap="round" /><path d="M106 49C106 38 107 32 109 26" fill="none" stroke={b} strokeWidth="3" strokeLinecap="round" />
               <Leaf x={109} y={27} turn={-48} size={0.72} color={c} /><Leaf x={109} y={27} turn={44} size={0.82} color={a} />
@@ -100,6 +102,7 @@ export default function Mascot({ feeling = 'calm', growth = 1, autumn = false }:
           )}
           {growth === 3 && <><Flower x={76} y={70} /><Flower x={60} y={101} size={0.85} /><Flower x={62} y={139} size={0.95} /></>}
           {growth === 4 && <><Flower x={64} y={104} size={0.9} /><Flower x={64} y={140} size={0.9} />{[[56, 52], [104, 17], [137, 38]].map(([x, y]) => <g key={x}><circle cx={x} cy={y} r="7" fill="#e2483d" stroke={LINE} strokeWidth="2.400" /><path d={`M${x - 3} ${y - 2}q1 -2 3 -2`} stroke="#fff" strokeWidth="1.800" strokeLinecap="round" fill="none" /></g>)}</>}
+          {holiday && <Hat day={holiday} />}
         </g></g>
         {/* Подставка: он всё-таки шахматная фигура */}
         <path d="M60 162H143C149 162 151 168 147 172H56C52 168 54 162 60 162z" fill={SHADE} stroke={LINE} strokeWidth="3.400" strokeLinejoin="round" />

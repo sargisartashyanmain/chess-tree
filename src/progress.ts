@@ -148,6 +148,8 @@ export function recordBlitz(score: number) {
   update({ blitz: Math.max(score, state.blitz), days: log({ puzzles: score }) })
   return best
 }
+export const recordClassic = (id: string) => state.classics[id] || update({ classics: { ...state.classics, [id]: true } })
+export const setName = (name: string) => update({ name: name.slice(0, 24) })
 export const resetProgress = () => update(EMPTY)
 export const replaceProgress = (p: Progress) => update(p)
 export const setAccount = (account: Progress['account']) => update({ account })

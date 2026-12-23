@@ -22,17 +22,18 @@ export const NOTES: Record<number, string> = {
 export interface Actor { id: string; code: string; at: string; gone: boolean }
 
 /** Ходы и места всех фигур после каждого хода: фигура сохраняет имя и поэтому может скользить по доске. */
-export function film(): { moves: Move[]; frames: Actor[][] } {
+export function film(game = GAME): { moves: Move[]; frames: Actor[][] } {
   const chess = new Chess()
   let actors: Actor[] = chess.board().flat().flatMap((p) => (p ? [{ id: p.square, code: p.color + p.type.toUpperCase(), at: p.square as string, gone: false }] : []))
   const frames = [actors]
-  const moves = GAME.map((san) => {
+  const moves = game.map((san) => {
     const m = chess.move(san)
     actors = actors.map((a) => {
       if (a.gone) return a
       if (a.at === m.from) return { ...a, at: m.to }
       if (a.at === m.to) return { ...a, gone: true }
-      if (m.san.startsWith('O-O-O') && a.at === `a${m.from[1]}`) return { ...a, at: `d${m.from[1]}` }
+      if (m.san.startsWith('O-O-O')) return a.at === `a${m.from[1]}` ? { ...a, at: `d${m.from[1]}` } : a
+      if (m.san.startsWith('O-O') && a.at === `h${m.from[1]}`) return { ...a, at: `f${m.from[1]}` }
       return a
     })
     frames.push(actors)

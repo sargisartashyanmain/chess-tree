@@ -4,6 +4,7 @@ import { startLook } from './look'
 import { LANGS, lang, setLanguage, t, type Lang } from './i18n'
 import { useProgress } from './progress'
 import Flame from './Flame'
+import { Garland } from './Festive'
 import Rostok from './Rostok'
 import { dayKey, streak } from './schedule'
 import Unlocked from './Unlocked'
@@ -29,6 +30,8 @@ const LOAD: Record<string, () => Promise<Page>> = {
   test: () => import('./pages/RatingTest'),
   review: () => import('./pages/Review'),
   settings: () => import('./pages/Settings'),
+  me: () => import('./pages/Me'),
+  classics: () => import('./pages/Classics'),
   own: () => import('./pages/OwnMistakes'),
   vision: () => import('./pages/Vision'),
   stats: () => import('./pages/Stats'),
@@ -75,6 +78,7 @@ class Failure extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 const TITLES: Record<string, string> = {
   test: t('Узнать свой рейтинг'), review: t('Повторение'), stats: t('Мои результаты'), games: t('Разбор своих партий'),
+  me: t('Мой сад'), classics: t('Великие партии'),
   settings: t('Настройки'), own: t('Ошибки из своих партий'), vision: t('Зрение доски'),
   friend: t('Игра с другом'), repertoire: t('Мой репертуар'), board: t('Свободная доска'), mistakes: t('Ошибки'),
 }
@@ -138,6 +142,7 @@ export default function App() {
           </select>
         </div>
       </header>
+      <Garland />
       <Unlocked />
       {searching && <Suspense fallback={null}><Search onClose={() => setSearching(false)} /></Suspense>}
       <Failure key={path}>

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import Board from '../Board'
 import { LANGS, lang, setLanguage, t, type Lang } from '../i18n'
-import { BOARDS, COORDS, PIECES, SPEEDS, THEMES, setLook, useLook, type Look } from '../look'
+import { BOARDS, COORDS, FESTIVE, PIECES, SPEEDS, THEMES, VIEWS, setLook, useLook, type Look } from '../look'
 import { SETS } from '../pieces'
 import { RatingsToggle } from '../RatingsToggle'
 import { playSound, setSound, soundOn } from '../sound'
@@ -33,6 +33,7 @@ export default function Settings() {
               </button>
             ))}
           </Group>
+          <Group name={t('Вид доски')}>{buttons('view', VIEWS)}</Group>
           <Group name={t('Фигуры')}>
             {(Object.keys(PIECES) as Look['pieces'][]).map((x) => (
               <button key={x} type="button" className="btn with-sample" aria-pressed={look.pieces === x} onClick={() => setLook({ pieces: x })}>
@@ -41,6 +42,7 @@ export default function Settings() {
             ))}
           </Group>
           <Group name={t('Буквы и цифры на доске')}>{buttons('coords', COORDS)}</Group>
+          <Group name={t('Праздничное оформление')}>{buttons('festive', FESTIVE)}</Group>
           <Group name={t('Движение фигур')}>{buttons('speed', SPEEDS)}</Group>
           <fieldset>
             <legend>{t('Звук и подсказки')}</legend>

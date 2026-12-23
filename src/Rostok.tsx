@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useHoliday } from './Festive'
 import Mascot, { type Feeling } from './Mascot'
 import { longAway, savedGrowth } from './growth'
 import { useProgress } from './progress'
@@ -33,7 +34,8 @@ function useAsleep(seconds = 75) {
 export default function Rostok({ feeling = 'calm' }: { feeling?: Feeling }) {
   const { growth, autumn } = useGrowth()
   const asleep = useAsleep()
-  return <span className="rostok"><Mascot feeling={asleep && feeling !== 'happy' ? 'sleep' : autumn && feeling === 'calm' ? 'sad' : feeling} growth={growth} autumn={autumn} /></span>
+  const holiday = useHoliday()
+  return <span className="rostok"><Mascot feeling={asleep && feeling !== 'happy' ? 'sleep' : autumn && feeling === 'calm' ? 'sad' : feeling} growth={growth} autumn={autumn} holiday={holiday} /></span>
 }
 
 /** Росток и его реплика. */

@@ -109,6 +109,8 @@ test('доска работает с клавиатуры', async ({ page }) => 
   await expect(board).toBeVisible()
   await page.locator('.back').focus()
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Объёмная доска' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Карта полей' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(board).toBeFocused()
@@ -206,7 +208,48 @@ test('знакомство с сайтом: Росток показывает р
   await expect(page.getByRole('link', { name: 'Показать сайт за полминуты' })).toHaveCount(0)
 })
 
-const PAGES = ['', 'roadmap', 'gambits', 'gambits/evans', 'gambits/evans/map', 'puzzles', 'puzzles/blitz', 'play', 'friend', 'games', 'own', 'vision', 'vision/coords', 'repertoire', 'review', 'board', 'stats', 'settings', 'test']
+test('объёмная доска: ход мышью и с клавиатуры, карандаш возвращает плоскую', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#/board')
+  await page.getByRole('button', { name: 'Объёмная доска' }).click()
+  const canvas = page.locator('.board3d canvas')
+  await expect(canvas).toBeVisible()
+  await page.waitForTimeout(500)
+  const box = (await canvas.boundingBox())!
+  const at = (x: number, y: number) => page.mouse.click(box.x + box.width * x, box.y + box.height * y)
+  await at(0.553, 0.645)
+  await at(0.558, 0.51)
+  const board = page.getByRole('application')
+  await expect(board).toContainText('пешка e2 – e4')
+  await page.getByRole('button', { name: 'Карта полей' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(board).toContainText('e2, пусто')
+  await expect(page.locator('.board-cursor')).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  expect(violations.map((v) => `${v.id} ${v.nodes[0].target}`)).toEqual([])
+  await page.getByRole('button', { name: 'Рисовать на доске' }).click()
+  await expect(canvas).toHaveCount(0)
+})
+
+test('великая партия досмотрена: наклейка в альбоме, имя и история недели', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#/classics/vienna')
+  await page.getByRole('slider', { name: 'Ход партии' }).press('End')
+  await expect(page.getByRole('link', { name: 'Наклейка в альбоме' })).toBeVisible()
+  await page.getByRole('link', { name: 'Наклейка в альбоме' }).click()
+  await page.getByRole('button', { name: /Великие партии/ }).click()
+  await expect(page.locator('.album .is-got')).toContainText(/Мат\sза\s11\sходов/)
+  await page.getByRole('textbox', { name: 'Ваше имя' }).fill('Анна')
+  await page.reload()
+  await expect(page.getByRole('textbox', { name: 'Ваше имя' })).toHaveValue('Анна')
+  await page.getByRole('link', { name: 'Моя неделя' }).click()
+  const story = page.getByRole('dialog', { name: 'Моя неделя' })
+  await expect(story).toBeVisible()
+  await story.getByRole('button', { name: 'Закрыть' }).click()
+  await expect(page).toHaveURL(/#\/me$/)
+})
+
+const PAGES = ['', 'roadmap', 'gambits', 'gambits/evans', 'gambits/evans/map', 'puzzles', 'puzzles/blitz', 'play', 'friend', 'games', 'own', 'vision', 'vision/coords', 'repertoire', 'review', 'board', 'stats', 'settings', 'test', 'me', 'me/story', 'classics', 'classics/opera']
 for (const theme of ['dark', 'light', 'night', 'book', 'marble']) for (const half of [0, 1])
   test(`доступность страниц, тема ${theme}, часть ${half + 1}`, async ({ page }) => {
     test.setTimeout(180_000)

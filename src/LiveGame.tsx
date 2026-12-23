@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import type { Move } from 'chess.js'
 import { Icon } from './Icon'
 import { San } from './San'
-import { BRANCHES, NOTES, film } from './opera'
+import { BRANCHES, film } from './opera'
+import { CLASSICS, type Classic } from './classics'
 import { t } from './i18n'
 import { lively } from './look'
 import { usePieces } from './pieces'
 import { nb } from './text'
 import { moveNumber } from './tree'
 
-const { moves, frames } = film()
 const ROW = 38
 const X = 32
 
@@ -25,14 +26,14 @@ function Label({ san, x, y }: { san: string; x: number; y: number }) {
 }
 
 /** Дерево растёт вниз вслед за партией. Главная линия слева, возможные ветки уходят вправо. */
-function Tree({ step }: { step: number }) {
+function Tree({ step, moves, branches }: { step: number; moves: Move[]; branches: Record<number, string[]> }) {
   const shown = Math.max(1, step)
   return (
     <div className="live-tree" aria-hidden="true">
       <svg width="216" height={(moves.length + 1) * ROW} style={{ '--shown': shown, '--row': `${ROW}px` } as React.CSSProperties}>
         {moves.slice(0, step).map((m, i) => {
           const y = (i + 0.5) * ROW
-          const branch = BRANCHES[i]
+          const branch = branches[i]
           return (
             <g key={i} className={i === step - 1 ? 'is-now' : undefined}>
               {i > 0 && <path pathLength="1" d={`M${X} ${y - ROW}V${y}`} />}
@@ -53,32 +54,38 @@ function Tree({ step }: { step: number }) {
 }
 
 /** Партия на главной играет сама. Её можно остановить, а без анимации она ждёт на последней позиции. */
-export default function LiveGame() {
+export default function LiveGame({ classic = CLASSICS[0], onEnd }: { classic?: Classic; onEnd?: () => void }) {
+  const { moves, frames } = useMemo(() => film(classic.moves), [classic])
+  const { notes } = classic
   const pieces = usePieces()
-  const [step, setStep] = useState(() => (lively() ? 0 : moves.length))
+  const [step, setStep] = useState(() => (lively() || onEnd ? 0 : moves.length))
   const [playing, setPlaying] = useState(lively)
   useEffect(() => {
+    if (step === moves.length) onEnd?.()
+  }, [step])
+  useEffect(() => {
     if (!playing) return
-    const timer = setTimeout(() => setStep((s) => (s < moves.length ? s + 1 : 0)), step === moves.length ? 7000 : NOTES[step - 1] ? 2800 : 1300)
+    const timer = setTimeout(() => setStep((s) => (s < moves.length ? s + 1 : 0)), step === moves.length ? 7000 : notes[step - 1] ? 2800 : 1300)
     return () => clearTimeout(timer)
   }, [step, playing])
   const move = moves[step - 1]
   const spot = (square: string) => ({ transform: `translate(${(square.charCodeAt(0) - 97) * 100}%, ${(8 - Number(square[1])) * 100}%)` })
-  const note = Object.keys(NOTES).map(Number).filter((n) => n < step).at(-1)
+  const note = Object.keys(notes).map(Number).filter((n) => n < step).at(-1)
   return (
     <div className="live">
       <div className="board-frame">
-        <span className="diagram live-board" role="img" aria-label={t('Партия Морфи в парижской опере')}>
+        <span className="diagram live-board" role="img" aria-label={classic.name}>
           {move && [move.from, move.to].map((s) => <i key={s} style={spot(s)} />)}
           {frames[step].map((a) => <span key={a.id} className={a.gone ? 'is-gone' : a.at === move?.to ? 'is-moving' : undefined} style={spot(a.at)}>{pieces[a.code]()}</span>)}
         </span>
       </div>
-      <Tree step={step} />
+      <Tree step={step} moves={moves} branches={classic.id === 'opera' ? BRANCHES : {}} />
+      {onEnd && <input className="live-line" type="range" min={0} max={moves.length} value={step} aria-label={t('Ход партии')} aria-valuetext={move ? `${moveNumber(move)} ${move.san}` : t('Начальная расстановка')} onChange={(e) => { setPlaying(false); setStep(Number(e.target.value)) }} />}
       <div className="live-note">
         <button className="btn btn-icon" aria-label={playing ? t('Остановить') : t('Показать партию')} onClick={() => setPlaying(!playing)}><Icon name={playing ? 'pause' : 'start'} /></button>
         <p>
-          <b>{nb(t('Морфи — герцог Брауншвейгский и граф Изуар, Париж, 1858'))}</b>
-          <span>{note !== undefined && <>{moveNumber(moves[note])} <San move={moves[note]} /> {nb(NOTES[note])}</>}</span>
+          <b>{nb(classic.who)}</b>
+          <span>{note !== undefined && <>{moveNumber(moves[note])} <San move={moves[note]} /> {nb(notes[note])}</>}</span>
         </p>
       </div>
     </div>

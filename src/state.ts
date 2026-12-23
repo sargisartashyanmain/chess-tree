@@ -64,13 +64,17 @@ export interface Progress {
   /** Последние партии с компьютером. */
   games: { day: string; level: number; result: Outcome }[]
   repertoire: Record<Side, Repertoire>
+  /** Великие партии, досмотренные до конца. */
+  classics: Record<string, true>
+  /** Как человек себя назвал. */
+  name: string
   /** Ник, под которым последний раз загружали партии. */
   account: { site: 'lichess' | 'chesscom'; name: string } | null
 }
 
 export const EMPTY: Progress = {
   rating: 1200, rated: 0, puzzles: {}, lessons: {}, endgames: {}, test: null, marks: {},
-  reviews: {}, days: {}, blitz: 0, mistakes: {}, vision: { coords: 0, checks: 0, blind: 0 }, games: [], repertoire: { w: {}, b: {} }, account: null,
+  reviews: {}, days: {}, blitz: 0, mistakes: {}, vision: { coords: 0, checks: 0, blind: 0 }, games: [], repertoire: { w: {}, b: {} }, classics: {}, name: '', account: null,
 }
 
 type Raw = Record<string, unknown>
@@ -133,6 +137,8 @@ export function clean(raw: unknown): Progress {
       return result && isDay(g.day) ? [{ day: g.day, level: number(g.level, 1, 1, 7), result }] : []
     }).slice(-200),
     repertoire: { w: moves(own.w), b: moves(own.b) },
+    classics: record(x.classics, yes),
+    name: typeof x.name === 'string' ? x.name.slice(0, 24) : '',
     account: account && typeof account.name === 'string' && one('lichess', 'chesscom')(account.site)
       ? { site: account.site as 'lichess' | 'chesscom', name: account.name.slice(0, 40) }
       : null,

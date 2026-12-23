@@ -16,6 +16,7 @@ import { pathMoves, pathOf } from '../repertoire'
 import type { Side } from '../state'
 import { nb } from '../text'
 import Portrait, { FACES, moodOf } from '../Portrait'
+import Room from '../Room'
 import { useSound } from '../sound'
 
 interface Setup { level: number; side: Side; opening: string; path: string }
@@ -95,6 +96,7 @@ export default function Play({ route: [, opening = ''] }: { route: string[] }) {
             ))}
           </div>
         </fieldset>
+        <Room level={level} mood="happy" />
         <div className="rival-note" aria-live="polite">
           <p>{nb(rival.style)}</p>
           {favourites.length > 0 && <p className="muted">{t('Любимые дебюты:')} {favourites.join(', ')}.</p>}
@@ -237,8 +239,8 @@ function Match({ setup, onAgain, onRematch }: { setup: Setup; onAgain: () => voi
           <button className="btn" onClick={onRematch}>{t('Реванш')}</button>
         </GameOver>
       )}
+      <Room level={level} mood={mood} thinking={!yours && !end} />
       <div className="with-rival">
-      <span className={`rival-face${!yours && !end ? ' is-thinking' : ''}`}><Portrait who={FACES[level - 1]} mood={mood} /></span>
       <div className={`verdict${end?.result === 'win' ? ' is-good' : end?.result === 'loss' ? ' is-bad' : ''}`} aria-live="polite">
         <strong>{head}</strong>
         <p>{nb(end ? end.text : error ? t('Не удалось загрузить движок. Проверьте соединение и повторите.') : side === 'w' ? t('Вы играете белыми.') : t('Вы играете чёрными.'))}</p>

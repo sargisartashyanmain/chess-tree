@@ -17,6 +17,8 @@ import { LESSONS, solved, studied } from '../lessons'
 import { useProgress } from '../progress'
 import { dailyPlan } from '../plan'
 import { dayKey, streak } from '../schedule'
+import { phaseOf } from '../seasons'
+import { useHoliday } from '../Festive'
 import { days } from './Stats'
 import { PUZZLES, byTheme } from '../puzzles'
 import { href } from '../router'
@@ -31,6 +33,9 @@ const modes: [string, IconName, string, string][] = [
   ['#/puzzles/blitz', 'clock', t('Задачи на время'), t('Сколько решите за 3 минуты')],
   ['#/vision', 'eye', t('Зрение доски'), t('Координаты, шахи и взятия, игра вслепую')],
   ['#/repertoire', 'tree', t('Мой репертуар'), t('Свои варианты и заметки, импорт PGN')],
+  ['#/classics', 'scene', t('Великие партии'), t('Пять партий, которые помнят до сих пор')],
+  ['#/me', 'garden', t('Мой сад'), t('Сад, альбом наклеек и календарь')],
+  ['#/me/story', 'story', t('Моя неделя'), t('Итоги последних семи дней')],
 ]
 
 const Tour = lazy(() => import('../Tour'))
@@ -38,6 +43,7 @@ const Tour = lazy(() => import('../Tour'))
 export default function Home({ route }: { route: string[] }) {
   const p = useProgress()
   const pieces = usePieces()
+  const holiday = useHoliday()
   const failed = PUZZLES.filter((x) => p.puzzles[x.id] === 'fail').length
   const right = PUZZLES.filter((x) => p.puzzles[x.id] === 'ok').length
   const started = p.rated > 0 || Object.keys(p.lessons).length > 0 || Object.keys(p.endgames).length > 0 || Object.keys(p.days).length > 0
@@ -73,7 +79,7 @@ export default function Home({ route }: { route: string[] }) {
         ? ['happy', t('Всё готово! Сегодня мы оба подросли.')]
         : today
           ? ['happy', t('Хорошо идёт! Дальше: {name}.', { name: left[0].name[0].toLowerCase() + left[0].name.slice(1) })]
-          : ['calm', t('Рад вас видеть! Начнём с малого, а дальше пойдёт само.')]
+          : ['calm', holiday === 'newyear' ? t('С Новым годом! Начнём с одной задачи?') : { morning: t('Доброе утро! Начнём с малого, а дальше пойдёт само.'), day: t('Добрый день! Начнём с малого, а дальше пойдёт само.'), evening: t('Добрый вечер! Хватит и пятнадцати минут.'), night: t('Поздно уже! Одна задача, и отдыхать.') }[phaseOf()]]
 
   return (
     <main className="page home">
