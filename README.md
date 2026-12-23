@@ -8,7 +8,7 @@ A chess trainer that runs entirely in the browser. No account, no server: progre
 - **Rating test**: 14 adaptive puzzles give a rating and a starting point.
 - **Openings**: the Italian, Sicilian, French and Caro-Kann plus 9 gambits, with every move explained, the opponent’s replies and a map of all lines.
 - **Daily plan and spaced review**: lines you studied and puzzles you missed come back after 1, 3, 7, 16, 35 and 90 days, and you play them from memory.
-- **Game against the computer**: 7 levels, from the usual position or from any opening, with analysis afterwards.
+- **Game against the computer**: 7 levels, from the usual position or from any opening, then a full analysis at the press of a button: accuracy, the best moves and a coach’s comments.
 - **Opponents with character**: seven of them, each with favourite openings and a weak spot.
 - **Puzzles from your own mistakes**: after an analysis every serious mistake is explained in words and comes back for review.
 - **Board vision**: coordinates, checks and captures, blindfold play.

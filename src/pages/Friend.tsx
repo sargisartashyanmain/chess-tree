@@ -1,4 +1,5 @@
 import { lazy, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import GameOver from '../GameOver'
 import Workspace from '../Workspace'
 import { ending } from '../ending'
 import { newGame, playTrail } from '../game'
@@ -199,6 +200,11 @@ function finale(match: Match, side: Side): { result: Outcome; text: string } | n
 function Online({ session, match, onQuit }: { session: Session; match: Match; onQuit: () => void }) {
   const { status, draw, again, said } = useSyncExternalStore(session.subscribe, session.get)
   const [review, setReview] = useState(false)
+  const [seen, setSeen] = useState(false)
+  const openReview = () => {
+    setSeen(true)
+    setReview(true)
+  }
   const side = session.side!
   const path = match.moves.join('/')
   const game = useMemo(() => playTrail(newGame(), replay(match.moves)!.history({ verbose: true })), [path])
@@ -226,6 +232,8 @@ function Online({ session, match, onQuit }: { session: Session; match: Match; on
 
   if (review) return <GameReview moves={trail} side={side} title={t('Разбор партии')} onBack={() => setReview(false)} backName={t('К партии')} />
 
+  const rematch = joined && <button className={`btn${again === 'theirs' ? ' btn-main' : ''}`} disabled={again === 'mine'} onClick={() => session.playAgain()}>{again === 'mine' ? t('Ждём ответа') : t('Реванш')}</button>
+  const tally = <p className="score">{t('Счёт')} <b>{points(score[mine])} : {points(score[mine === 'host' ? 'guest' : 'host'])}</b> <span>{t('вы и соперник')}</span></p>
   const [head, note] = end
     ? [end.result === 'win' ? t('Вы победили') : end.result === 'draw' ? t('Ничья') : t('Победил соперник'), end.text]
     : status === 'left'
@@ -246,8 +254,8 @@ function Online({ session, match, onQuit }: { session: Session; match: Match; on
       controls={
         end || status === 'left' ? (
           <>
-            {joined && <button className={`btn${again === 'theirs' ? ' btn-main' : ''}`} disabled={again === 'mine'} onClick={() => session.playAgain()}>{again === 'mine' ? t('Ждём ответа') : t('Реванш')}</button>}
-            <button className={`btn${again === 'theirs' ? '' : ' btn-main'}`} disabled={!trail.length} onClick={() => setReview(true)}>{t('Разобрать партию')}</button>
+            {rematch}
+            <button className={`btn${again === 'theirs' ? '' : ' btn-main'}`} disabled={!trail.length} onClick={openReview}>{t('Разобрать партию')}</button>
           </>
         ) : (
           <>
@@ -257,6 +265,13 @@ function Online({ session, match, onQuit }: { session: Session; match: Match; on
         )
       }
     >
+      {end && !seen && (
+        <GameOver result={end.result} text={end.text} moves={trail.length} onReview={trail.length ? openReview : null}>
+          {again === 'theirs' && <p role="alert"><b>{t('Соперник хочет реванш.')}</b></p>}
+          {rematch}
+          <button className="btn" onClick={() => setSeen(true)}>{t('К доске')}</button>
+        </GameOver>
+      )}
       {draw === 'theirs' && !end && (
         <div className="offer" role="alert">
           <b>{t('Соперник предлагает ничью')}</b>
@@ -273,7 +288,7 @@ function Online({ session, match, onQuit }: { session: Session; match: Match; on
         <strong>{head}</strong>
         <p>{nb(note)}</p>
       </div>
-      {(match.round > 1 || end) && <p className="score">{t('Счёт')} <b>{points(score[mine])} : {points(score[mine === 'host' ? 'guest' : 'host'])}</b> <span>{t('вы и соперник')}</span></p>}
+      {(match.round > 1 || end) && tally}
       {joined && <Talk session={session} said={said} />}
       {again === 'theirs' && <p role="alert"><b>{t('Соперник хочет реванш.')}</b></p>}
       {end && status === 'left' && <p className="muted">{t('Соперник вышел')}.</p>}

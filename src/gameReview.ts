@@ -13,6 +13,8 @@ export interface Judged {
   white: number
   /** Сколько процентов шансов потерял тот, кто ходил. */
   drop: number
+  /** Оценка после хода в сотых пешки со стороны белых. Мат — ±100000. */
+  score: number
   quality: Quality
   /** Лучший ход, если сыгран слабый. */
   better: Move | null
@@ -46,6 +48,7 @@ function judgeAt(moves: Move[], seen: Candidate[][], i: number): Judged {
   const quality = classify(facts)
   return {
     white: move.color === 'w' ? mine : 100 - mine,
+    score: move.color === 'w' ? -after[0].score : after[0].score,
     drop: dropOf(facts),
     quality,
     lost: after[0].score >= 100_000,
@@ -57,30 +60,28 @@ function judgeAt(moves: Move[], seen: Candidate[][], i: number): Judged {
 /** Ходы, о которых сайт говорит что-то важное: ошибки и находки. Их проверяем второй раз. */
 const matters = ({ quality, drop }: Judged) => isWeak(quality) || quality === 'great' || quality === 'brilliant' || drop >= 4
 
-/** Сначала считает всю партию, потом дольше думает над ошибками. onStep получает готовую часть; done — разбор закончен. */
-export async function judge(moves: Move[], engines: Pick<Team, 'size' | 'topMoves'>, onStep: (ready: Judged[], done: boolean) => void) {
+/** Сначала считает всю партию, потом дольше думает над ошибками. onProgress получает долю готового, от 0 до 1. */
+export async function judge(moves: Move[], engines: Pick<Team, 'size' | 'topMoves'>, onProgress: (part: number) => void): Promise<Judged[]> {
   const fens = [moves[0].before, ...moves.map((m) => m.after)]
   const seen: Candidate[][] = []
-  const look = async (which: number[], ms: number, onEach?: () => void) => {
+  // На слабом устройстве поток один: считаем быстрее, чтобы не ждать минутами.
+  const pace = engines.size > 1 ? 1 : 0.5
+  const look = async (which: number[], ms: number, from: number, to: number) => {
     const open = which.filter((i) => {
       const over = overScore(fens[i])
       if (over !== null) seen[i] = [{ score: over, uci: '' }]
       return over === null
     })
-    await engines.topMoves(open.map((i) => fens[i]), 2, ms, (k, list) => {
+    let done = 0
+    await engines.topMoves(open.map((i) => fens[i]), 2, ms * pace, (k, list) => {
       seen[open[k]] = list
-      onEach?.()
+      onProgress(from + ((to - from) * ++done) / open.length)
     })
   }
-  const out: Judged[] = []
-  // На слабом устройстве поток один: считаем быстрее, чтобы не ждать минутами.
-  await look(fens.map((_, i) => i), engines.size > 1 ? MS : MS / 2, () => {
-    while (out.length < moves.length && seen[out.length] && seen[out.length + 1]) out.push(judgeAt(moves, seen, out.length))
-    onStep([...out], false)
-  })
+  await look(fens.map((_, i) => i), MS, 0, 0.6)
   const again = new Set(moves.flatMap((_, i) => (matters(judgeAt(moves, seen, i)) ? [i, i + 1] : [])))
-  await look([...again], engines.size > 1 ? DEEP_MS : DEEP_MS / 2)
-  onStep(moves.map((_, i) => judgeAt(moves, seen, i)), true)
+  await look([...again], DEEP_MS, 0.6, 1)
+  return moves.map((_, i) => judgeAt(moves, seen, i))
 }
 
 /** Точность стороны в процентах, та же формула, что на Lichess. */

@@ -102,9 +102,16 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
   }
   // Библиотека делает каждую фигуру отдельной остановкой Tab. Доска — одна остановка.
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => box.current!.querySelectorAll('[aria-roledescription="draggable"]').forEach((el) => {
-    for (const name of ['role', 'tabindex', 'aria-roledescription', 'aria-describedby', 'aria-disabled']) el.removeAttribute(name)
-  }))
+  useEffect(() => {
+    const quiet = () => box.current!.querySelectorAll('[aria-roledescription="draggable"]').forEach((el) => {
+      for (const name of ['role', 'tabindex', 'aria-roledescription', 'aria-describedby', 'aria-disabled']) el.removeAttribute(name)
+    })
+    quiet()
+    // После анимации библиотека создаёт фигуры заново, уже без участия этого компонента.
+    const watch = new MutationObserver(quiet)
+    watch.observe(box.current!, { childList: true, subtree: true })
+    return () => watch.disconnect()
+  }, [])
 
   const squareStyles: Record<string, CSSProperties> = {}
   if (lastMove) {

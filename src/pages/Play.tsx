@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess, DEFAULT_POSITION, type Move } from 'chess.js'
 import Diagram from '../Diagram'
+import GameOver from '../GameOver'
 import GameReview from '../GameReview'
 import Workspace from '../Workspace'
 import { CHARACTERS, bookMove, flavour } from '../characters'
@@ -14,7 +15,6 @@ import { getProgress, recordGame, useProgress } from '../progress'
 import { pathMoves, pathOf } from '../repertoire'
 import type { Side } from '../state'
 import { nb } from '../text'
-import { useOwnMove } from '../OwnMove'
 import { usePieces } from '../pieces'
 import { useSound } from '../sound'
 
@@ -69,7 +69,13 @@ export default function Play({ route: [, opening = ''] }: { route: string[] }) {
     setRound(round + 1)
   }
 
-  if (setup) return <Match key={round} setup={setup} onAgain={() => { setLevel(suggested()); setSetup(null); setRound(round + 1) }} />
+  if (setup) return <Match key={round} setup={setup} onAgain={() => { setLevel(suggested()); setSetup(null); setRound(round + 1) }}
+    onRematch={() => {
+      // В реванше меняемся цветом. Если тренируют дебют, сторона важна: её оставляем.
+      setSetup({ ...setup, side: setup.opening ? setup.side : setup.side === 'w' ? 'b' : 'w', path: pathOf(openingMoves(setup.opening)) })
+      setRound(round + 1)
+    }}
+  />
   return (
     <main className="page play">
       <h1>{t('Партия с компьютером')}</h1>
@@ -130,7 +136,7 @@ export default function Play({ route: [, opening = ''] }: { route: string[] }) {
   )
 }
 
-function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
+function Match({ setup, onAgain, onRematch }: { setup: Setup; onAgain: () => void; onRematch: () => void }) {
   const { level, side, opening } = setup
   const rival = CHARACTERS[level - 1]
   const [game, setGame] = useState(() => playTrail(newGame(), pathMoves(setup.path)))
@@ -138,6 +144,7 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [review, setReview] = useState(false)
+  const [seen, setSeen] = useState(false)
   const { trail } = game.nodes[game.current]
   const book = openingMoves(opening).length
   const chess = useMemo(() => {
@@ -180,8 +187,6 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
   }, [!end])
   useSound(end?.result ?? null)
 
-  const rating = useOwnMove(trail, side, trail.at(-1)?.after ?? game.fen, yours && !end, book)
-
   if (review) return <GameReview moves={trail} side={side} title={t('Разбор партии')} onBack={() => setReview(false)} backName={t('К партии')} />
 
   const own = trail.slice(book).some((m) => m.color === side)
@@ -192,6 +197,10 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
     setGame((g) => goToTrail(g, trail.slice(0, n)))
   }
 
+  const openReview = () => {
+    setSeen(true)
+    setReview(true)
+  }
   const head = end
     ? end.result === 'win' ? t('Вы победили') : end.result === 'draw' ? t('Ничья') : t('Победа соперника: {name}', { name: rival.name })
     : error ? t('Соперник не отвечает') : yours ? t('Ваш ход') : t('{name} думает', { name: rival.name })
@@ -203,14 +212,12 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
       side={side}
       active={yours && !end}
       fan={false}
-      mark={rating.mark}
-      qualityOf={rating.qualityOf}
       onMove={(m) => setGame((g) => playTrail(g, [...trail, m]))}
       controls={
         end ? (
           <>
             <button className="btn" onClick={onAgain}>{t('Новая партия')}</button>
-            {trail.length > 0 && <button className="btn btn-main" onClick={() => setReview(true)}>{t('Разобрать партию')}</button>}
+            {trail.length > 0 && <button className="btn btn-main" onClick={openReview}>{t('Разобрать партию')}</button>}
           </>
         ) : (
           <>
@@ -221,11 +228,19 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
         )
       }
     >
+      {end && !seen && (
+        <GameOver
+          result={end.result} text={end.text} moves={trail.length} onReview={trail.length ? openReview : null}
+          facts={<><span><b>{Math.ceil(trail.length / 2)}</b>{t('Ходов')}</span><span><b>{rival.name}</b>{t('Уровень {n}', { n: level })}</span></>}
+        >
+          <button className="btn" onClick={onAgain}>{t('Новая партия')}</button>
+          <button className="btn" onClick={onRematch}>{t('Реванш')}</button>
+        </GameOver>
+      )}
       <div className={`verdict${end?.result === 'win' ? ' is-good' : end?.result === 'loss' ? ' is-bad' : ''}`} aria-live="polite">
         <strong>{head}</strong>
         <p>{nb(end ? end.text : error ? t('Не удалось загрузить движок. Проверьте соединение и повторите.') : side === 'w' ? t('Вы играете белыми.') : t('Вы играете чёрными.'))}</p>
       </div>
-      {rating.note}
       <p className="meta">
         <span>{t('Соперник')} <b>{rival.name}</b>, {t('Уровень {n}', { n: level }).toLowerCase()}</span>
         {opening && <a href={`#/gambits/${opening}`}>{t('Открыть урок')}</a>}
