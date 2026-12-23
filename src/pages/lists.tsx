@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import Diagram from '../Diagram'
 import { ENDGAMES } from '../data/endgames'
 import { GAMBITS } from '../data/gambits'
@@ -11,7 +11,11 @@ import { href } from '../router'
 import { nb } from '../text'
 import { t } from '../i18n'
 
-/** Урок с диаграммой: отдельно изучение, отдельно закрепление. */
+/** Свой цвет у каждого урока: соседние обложки далеко друг от друга по цветовому кругу. */
+const ORDER = Object.keys(LESSONS)
+const hue = (id: string) => Math.round(ORDER.indexOf(id) * 137.5 + 150) % 360
+
+/** Обложка урока: название и главная позиция. Ниже отдельно изучение, отдельно закрепление. */
 export function LessonCard({ id }: { id: string }) {
   const p = useProgress()
   const l = LESSONS[id]
@@ -21,9 +25,11 @@ export function LessonCard({ id }: { id: string }) {
   const learn = href(l.section, id)
   return (
     <li className="card">
-      <a className="card-board" href={learn} tabIndex={-1} aria-hidden="true"><Diagram fen={fen} side={side} /></a>
+      <div className="cover" style={{ '--hue': hue(id) } as CSSProperties}>
+        <h3><a href={learn}>{nb(l.name)}</a></h3>
+        <Diagram fen={fen} side={side} />
+      </div>
       <div className="card-text">
-        <h3><a href={learn}>{l.name}</a></h3>
         <p>{nb(l.idea)}</p>
         <div className="card-links">
           <a className={`btn${read < total ? ' btn-main' : ''}`} href={learn}>{t('Изучить')} <small>{read === total ? t('готово') : t('{done} из {total}', { done: read, total })}</small></a>

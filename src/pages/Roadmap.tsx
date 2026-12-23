@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Icon } from '../Icon'
 import { STAGES, stageFor, topics, type Step, type Topic } from '../data/roadmap'
 import { t } from '../i18n'
 import { LESSONS, studied } from '../lessons'
+import { lively } from '../look'
 import { setMark, useProgress, type Mark, type Progress } from '../progress'
 import { href } from '../router'
+import { usePieces } from '../pieces'
 import { nb } from '../text'
 
 /** Отметка вручную важнее автоматической. */
@@ -15,6 +17,10 @@ export function topicState(p: Progress, topic: Topic): Mark | null {
   if (list.every((id) => studied(p, id) === LESSONS[id].keys.length)) return 'done'
   return list.some((id) => studied(p, id) > 0) ? 'learning' : null
 }
+
+/** Дорога петляет: главные темы стоят то левее, то правее середины. */
+const BEND = 74
+const road = (x: number) => `M0 0C0 26 ${x} 18 ${x} 50S0 74 0 100`
 
 const H = 52
 const LINK = 56
@@ -41,6 +47,13 @@ export default function Roadmap() {
   const done = (list: Topic[]) => list.filter((x) => ['done', 'skip'].includes(topicState(p, x) ?? '')).length
   const all = STAGES.flatMap(topics)
   const known = p.rated > 0 || p.test
+  const pieces = usePieces()
+  const main = STAGES.flatMap((s) => s.steps)
+  const passed = (x: Topic) => ['done', 'skip'].includes(topicState(p, x) ?? '')
+  // Фигура ждёт на первой непройденной теме, начиная с этапа по рейтингу.
+  const rest = known ? main.slice(main.indexOf(here.steps[0])) : main
+  const spot = rest.find((x) => !passed(x)) ?? main.find((x) => !passed(x))
+  const standing = STAGES.find((s) => spot && s.steps.includes(spot))
 
   const box = (x: Topic, main = false) => {
     const state = topicState(p, x)
@@ -54,11 +67,13 @@ export default function Roadmap() {
   }
   const row = (s: Step) => {
     const rows = Math.max(1, s.left.length, s.right.length)
+    const bend = main.indexOf(s) % 2 ? BEND : -BEND
     return (
-      <li key={s.id} className="road-row">
+      <li key={s.id} className={`road-row${passed(s) ? ' is-passed' : ''}`} style={{ '--bend': `${bend}px` } as CSSProperties}>
+        <svg className="road-way" viewBox="-120 0 240 100" preserveAspectRatio="none" aria-hidden="true"><path d={road(bend)} /><path d={road(bend)} /></svg>
         <div className="road-side">{s.left.map((x) => box(x))}</div>
         <Links n={s.left.length} rows={rows} side="left" />
-        <div className="road-main">{box(s, true)}</div>
+        <div className="road-main" id={s === spot ? 'road-here' : undefined}>{s === spot && <span className="road-figure" aria-hidden="true">{pieces[`w${standing!.piece}`]()}</span>}{box(s, true)}</div>
         <Links n={s.right.length} rows={rows} side="right" />
         <div className="road-side">{s.right.map((x) => box(x))}</div>
       </li>
@@ -72,7 +87,9 @@ export default function Roadmap() {
           <h1>{t('Путь шахматиста')}</h1>
           <p className="lead">{nb(t('Идите сверху вниз. Посередине главные темы, по бокам — что в них входит. Нажмите на тему, чтобы увидеть уроки и отметить её.'))}</p>
         </div>
-        <p className="road-total"><b>{done(all)}</b> {t('из {n} тем', { n: all.length })}<progress value={done(all)} max={all.length} aria-hidden="true" /></p>
+        <p className="road-total"><b>{done(all)}</b> {t('из {n} тем', { n: all.length })}<progress value={done(all)} max={all.length} aria-hidden="true" />
+          {spot && <button className="btn" onClick={() => document.getElementById('road-here')?.scrollIntoView({ block: 'center', behavior: lively() ? 'smooth' : 'auto' })}>{t('К моему месту')}</button>}
+        </p>
       </header>
       {!known && (
         <p className="road-test"><span>{nb(t('Не знаете, с чего начать? Тест покажет ваш этап.'))}</span><a className="btn btn-main" href="#/test">{t('Узнать свой рейтинг')}</a></p>
@@ -84,8 +101,9 @@ export default function Roadmap() {
         <li><i className="topic is-extra" />{t('по желанию')}</li>
       </ul>
       {STAGES.map((s) => (
-        <section key={s.id} className="stage-block">
+        <section key={s.id} className={`stage-block${s.steps.every(passed) ? ' is-passed' : ''}`}>
           <header>
+            <span className="station" aria-hidden="true">{pieces[`w${s.piece}`]()}</span>
             <h2>{t(s.name)}</h2>
             <p>{t('Рейтинг {range}', { range: s.range })}, {t('готово {done} из {total}', { done: done(topics(s)), total: topics(s).length })}</p>
             {known && s === here && <strong>{t('Вы здесь: {rating}', { rating: p.rating })}</strong>}
@@ -94,6 +112,11 @@ export default function Roadmap() {
           <ol>{s.steps.map(row)}</ol>
         </section>
       ))}
+      <p className={`road-end${main.every(passed) ? ' is-passed' : ''}`}>
+        <span className="station" aria-hidden="true">{pieces.wK()}</span>
+        <b>{t('Король на своём месте')}</b>
+        <span>{nb(t('Все главные темы пройдены. Дальше растут на своих партиях.'))}</span>
+      </p>
       {open && <Details topic={open} state={topicState(p, open)} progress={p} onClose={() => setOpen(null)} />}
     </main>
   )

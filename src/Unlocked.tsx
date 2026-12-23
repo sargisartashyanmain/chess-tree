@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Icon } from './Icon'
+import Medal from './Medal'
 import { achievements, earned, type Achievement } from './achievements'
 import { t } from './i18n'
 import { useProgress } from './progress'
@@ -26,7 +26,7 @@ export default function Unlocked() {
   }, [fresh])
   return (
     <div className="unlocked" role="status">
-      {fresh && <a href="#/stats" onClick={() => setFresh(null)}><Icon name={fresh.icon} /><span><b>{t('Новое достижение: {name}', { name: fresh.name })}</b>{fresh.text}</span></a>}
+      {fresh && <a href="#/stats" onClick={() => setFresh(null)}><Medal icon={fresh.icon} tier={fresh.tier} got /><span><b>{t('Новое достижение: {name}', { name: fresh.name })}</b>{fresh.text}</span></a>}
     </div>
   )
 }

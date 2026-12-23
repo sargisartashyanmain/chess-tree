@@ -20,8 +20,6 @@ interface Taste {
 }
 export interface Character {
   name: string
-  /** Рисунок на карточке. */
-  piece: string
   style: string
   /** Чем его бить. */
   weak: string
@@ -32,13 +30,13 @@ export interface Character {
 
 /** По одному на уровень: порядок как в LEVELS. */
 export const CHARACTERS: Character[] = [
-  { name: t('Тёма'), piece: 'P', style: t('Только учится. Рано выводит ферзя и радуется каждому шаху.'), weak: t('Часто отдаёт фигуры даром. Проверяйте, что можно взять.'), openings: { w: [], b: [] }, taste: { queen: 90, check: 90 } },
-  { name: t('Лиза'), piece: 'B', style: t('Осторожная. Двигает пешки, рокирует и ждёт.'), weak: t('Отдаёт центр. Занимайте его и готовьте атаку.'), openings: { w: [], b: ['caro-black'] }, taste: { pawn: 45, castle: 80, trade: 30 } },
-  { name: t('Марко'), piece: 'N', style: t('Любит гамбиты и жертвует пешку уже в дебюте.'), weak: t('Если взять пешку и спокойно развиться, ему нечем её отыграть.'), openings: { w: ['evans', 'kings', 'scotch', 'danish', 'queens'], b: ['budapest', 'benko'] }, taste: { attack: 30, check: 25, capture: 10 } },
-  { name: t('Вера'), piece: 'Q', style: t('Атакует короля при первой возможности.'), weak: t('Забывает о защите. Отбейте атаку, и её король останется один.'), openings: { w: ['scotch', 'morra'], b: ['sicilian-black'] }, taste: { attack: 32, check: 28 } },
-  { name: t('Артур'), piece: 'R', style: t('Меняет фигуры и дожимает в эндшпиле.'), weak: t('Не любит сложную игру. Избегайте разменов.'), openings: { w: ['queens', 'italian'], b: ['caro-black', 'french-black'] }, taste: { trade: 24, castle: 15 } },
-  { name: t('София'), piece: 'K', style: t('Знает теорию и терпеливо ждёт вашей ошибки.'), weak: t('Ошибается редко. Держите фигуры под защитой и не спешите.'), openings: { w: ['italian', 'queens', 'evans'], b: ['sicilian-black', 'french-black', 'marshall'] }, taste: { castle: 6 } },
-  { name: t('Машина'), piece: 'K', style: t('Движок без характера и поблажек.'), weak: t('Слабых мест нет. Цель — продержаться подольше.'), openings: { w: [], b: [] }, taste: {} },
+  { name: t('Тёма'), style: t('Только учится. Рано выводит ферзя и радуется каждому шаху.'), weak: t('Часто отдаёт фигуры даром. Проверяйте, что можно взять.'), openings: { w: [], b: [] }, taste: { queen: 90, check: 90 } },
+  { name: t('Лиза'), style: t('Осторожная. Двигает пешки, рокирует и ждёт.'), weak: t('Отдаёт центр. Занимайте его и готовьте атаку.'), openings: { w: [], b: ['caro-black'] }, taste: { pawn: 45, castle: 80, trade: 30 } },
+  { name: t('Марко'), style: t('Любит гамбиты и жертвует пешку уже в дебюте.'), weak: t('Если взять пешку и спокойно развиться, ему нечем её отыграть.'), openings: { w: ['evans', 'kings', 'scotch', 'danish', 'queens'], b: ['budapest', 'benko'] }, taste: { attack: 30, check: 25, capture: 10 } },
+  { name: t('Вера'), style: t('Атакует короля при первой возможности.'), weak: t('Забывает о защите. Отбейте атаку, и её король останется один.'), openings: { w: ['scotch', 'morra'], b: ['sicilian-black'] }, taste: { attack: 32, check: 28 } },
+  { name: t('Артур'), style: t('Меняет фигуры и дожимает в эндшпиле.'), weak: t('Не любит сложную игру. Избегайте разменов.'), openings: { w: ['queens', 'italian'], b: ['caro-black', 'french-black'] }, taste: { trade: 24, castle: 15 } },
+  { name: t('София'), style: t('Знает теорию и терпеливо ждёт вашей ошибки.'), weak: t('Ошибается редко. Держите фигуры под защитой и не спешите.'), openings: { w: ['italian', 'queens', 'evans'], b: ['sicilian-black', 'french-black', 'marshall'] }, taste: { castle: 6 } },
+  { name: t('Машина'), style: t('Движок без характера и поблажек.'), weak: t('Слабых мест нет. Цель — продержаться подольше.'), openings: { w: [], b: [] }, taste: {} },
 ]
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }

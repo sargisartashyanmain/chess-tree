@@ -1,9 +1,10 @@
 import type { IconName } from './Icon'
 import { t } from './i18n'
+import type { Tier } from './Medal'
 import { addDays } from './schedule'
 import type { Progress } from './state'
 
-export interface Achievement { id: string; name: string; text: string; icon: IconName; done: number; goal: number }
+export interface Achievement { id: string; name: string; text: string; icon: IconName; tier: Tier; done: number; goal: number }
 
 /** Самая длинная серия дней подряд. */
 export function longestStreak(days: Record<string, unknown>) {
@@ -17,6 +18,9 @@ export function longestStreak(days: Record<string, unknown>) {
   }
   return best
 }
+
+const GOLD = ['master', 'month', 'machine', 'strong']
+const SILVER = ['solver', 'reader', 'memory', 'fast', 'blind', 'club']
 
 /** Считаем прямо из прогресса: хранить отдельно нечего, и после переноса на другое устройство всё на месте. */
 export function achievements(p: Progress): Achievement[] {
@@ -43,6 +47,6 @@ export function achievements(p: Progress): Achievement[] {
     ['machine', t('Человек против машины'), t('Победить соперника 7-го уровня'), 'play', top, 7],
     ['strong', t('Полторы тысячи'), t('Набрать рейтинг 1500 по задачам'), 'cup', rating, 1500],
   ]
-  return list.map(([id, name, text, icon, done, goal]) => ({ id, name, text, icon, done: Math.min(done, goal), goal }))
+  return list.map(([id, name, text, icon, done, goal]) => ({ id, name, text, icon, tier: GOLD.includes(id) ? 'gold' : SILVER.includes(id) ? 'silver' : 'bronze', done: Math.min(done, goal), goal }))
 }
 export const earned = (list: Achievement[]) => list.filter((a) => a.done >= a.goal)

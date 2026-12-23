@@ -4,7 +4,7 @@ import { startLook } from './look'
 import { LANGS, lang, setLanguage, t, type Lang } from './i18n'
 import { useProgress } from './progress'
 import Unlocked from './Unlocked'
-import { useRoute } from './router'
+import { beforeRoute, useRoute } from './router'
 import { playSound, setSound, soundOn } from './sound'
 
 startLook()
@@ -19,26 +19,39 @@ const NAV = [
 ] as const
 
 // Каждая страница загружается отдельно, когда её открывают.
-const Lessons = lazy(() => import('./pages/Routes'))
-const PAGES: Record<string, ReturnType<typeof lazy<(props: { route: string[] }) => ReactNode>>> = {
-  roadmap: lazy(() => import('./pages/Roadmap')),
-  test: lazy(() => import('./pages/RatingTest')),
-  review: lazy(() => import('./pages/Review')),
-  settings: lazy(() => import('./pages/Settings')),
-  own: lazy(() => import('./pages/OwnMistakes')),
-  vision: lazy(() => import('./pages/Vision')),
-  stats: lazy(() => import('./pages/Stats')),
-  play: lazy(() => import('./pages/Play')),
-  friend: lazy(() => import('./pages/Friend')),
-  games: lazy(() => import('./pages/Games')),
-  repertoire: lazy(() => import('./pages/RepertoirePage')),
-  board: lazy(() => import('./pages/FreeBoard')),
-  blitz: lazy(() => import('./pages/Blitz')),
-  gambits: Lessons, middlegame: Lessons, endgame: Lessons, puzzles: Lessons, mistakes: Lessons,
-  home: lazy(() => import('./pages/Home')),
+type Page = { default: (props: { route: string[] }) => ReactNode }
+const lessons = () => import('./pages/Routes')
+const LOAD: Record<string, () => Promise<Page>> = {
+  roadmap: () => import('./pages/Roadmap'),
+  test: () => import('./pages/RatingTest'),
+  review: () => import('./pages/Review'),
+  settings: () => import('./pages/Settings'),
+  own: () => import('./pages/OwnMistakes'),
+  vision: () => import('./pages/Vision'),
+  stats: () => import('./pages/Stats'),
+  play: () => import('./pages/Play'),
+  friend: () => import('./pages/Friend'),
+  games: () => import('./pages/Games'),
+  repertoire: () => import('./pages/RepertoirePage'),
+  board: () => import('./pages/FreeBoard'),
+  blitz: () => import('./pages/Blitz'),
+  gambits: lessons, middlegame: lessons, endgame: lessons, puzzles: lessons, mistakes: lessons,
+  home: () => import('./pages/Home'),
 }
+const PAGES = new Map([...new Set(Object.values(LOAD))].map((load) => [load, lazy(load)]))
 const Search = lazy(() => import('./Search'))
-const pageOf = ([section, id]: string[]) => (section === 'puzzles' && id === 'blitz' ? PAGES.blitz : Object.hasOwn(PAGES, section ?? '') ? PAGES[section] : PAGES.home)
+const pageOf = ([section, id]: string[]) => (section === 'puzzles' && id === 'blitz' ? LOAD.blitz : Object.hasOwn(LOAD, section ?? '') ? LOAD[section] : LOAD.home)
+beforeRoute((route) => pageOf(route)())
+
+/** Очертания будущей страницы вместо пустоты. */
+function Skeleton({ route: [section, id] }: { route: string[] }) {
+  const board = section === 'board' || section === 'puzzles' || (['gambits', 'middlegame', 'endgame'].includes(section) && id)
+  return (
+    <main className={`${board ? 'screen' : 'page'} loading`} aria-busy="true" aria-label={t('Загрузка')}>
+      {board ? <><i className="sk-board" /><i className="sk-title" /><i className="sk-task" /></> : <><i className="sk-title" /><i className="sk-line" /><div className="sk-cards">{Array.from({ length: 6 }, (_, i) => <i key={i} />)}</div></>}
+    </main>
+  )
+}
 
 /** Страница не загрузилась: пропал интернет или вышла новая версия сайта. */
 class Failure extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -88,7 +101,7 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  const Page = pageOf(route)
+  const Page = PAGES.get(pageOf(route))!
 
   useEffect(() => {
     const name = route[2] === 'map' ? t('Карта дебюта') : NAV.find(([key]) => key === route[0])?.[1] ?? TITLES[route[0]]
@@ -121,7 +134,7 @@ export default function App() {
       <Unlocked />
       {searching && <Suspense fallback={null}><Search onClose={() => setSearching(false)} /></Suspense>}
       <Failure key={path}>
-        <Suspense fallback={<main className="page loading" aria-busy="true" aria-label={t('Загрузка')} />}><Page route={route} /></Suspense>
+        <Suspense fallback={<Skeleton route={route} />}><Page route={route} /></Suspense>
       </Failure>
     </>
   )

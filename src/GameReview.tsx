@@ -12,6 +12,7 @@ import { boardKey } from './drawing'
 import { team } from './engine'
 import { accuracy, judge, leaveOwn, leaveTheory, type Judged } from './gameReview'
 import { t } from './i18n'
+import { lively } from './look'
 import { QUALITIES, QUALITY, isBad, isWeak, type Quality } from './quality'
 import { addMistakes, mistakeKey, useProgress } from './progress'
 import type { Side } from './state'
@@ -198,7 +199,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
             <p className="down" role="alert">{t('Движок остановился.')} <button className="link" onClick={() => setAttempt(attempt + 1)}>{t('Повторить')}</button></p>
           ) : (
             <>
-              <Coach><p><b>{t('Разбираем партию')}</b></p><p>{nb(part < 0.6 ? t('Смотрю каждый ход. Результат покажу, когда всё проверю.') : t('Проверяю важные моменты ещё раз, глубже.'))}</p></Coach>
+              <Coach mood="think"><p><b>{t('Разбираем партию')}</b></p><p>{nb(part < 0.6 ? t('Смотрю каждый ход. Результат покажу, когда всё проверю.') : t('Проверяю важные моменты ещё раз, глубже.'))}</p></Coach>
               <div className="review-progress"><progress value={part} max={1} aria-label={t('Разбираем партию')} /><b>{Math.round(part * 100)}%</b></div>
             </>
           )}
@@ -206,7 +207,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
       ) : move && info ? (
         <>
           <div className="review-note" aria-live="polite">
-            <Coach>
+            <Coach mood={(isBad(info.quality) === mine) && isBad(info.quality) ? 'sad' : isBad(info.quality) || ['brilliant', 'great', 'best'].includes(info.quality) && mine ? 'happy' : isWeak(info.quality) ? 'think' : 'calm'}>
               <p className="coach-head"><Badge quality={info.quality} silent /><b><San move={move} /></b><span>{QUALITY[info.quality].name}</span><b className="coach-score">{points(info.score)}</b></p>
               <p>{nb(aboutMove(info.quality, mine, at >> 1))} {info.drop >= 5 && nb(t('Шансы упали на {n}%.', { n: Math.round(info.drop) }))}</p>
               {reason && (reason.punish || reason.missed) && <p className="why">{nb([reason.punish, reason.missed].filter(Boolean).join(' '))}</p>}
@@ -223,10 +224,10 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
         </>
       ) : (
         <>
-          <Coach><p>{nb(summary(exact, count('blunder', true), errors.length))}</p></Coach>
+          <Coach mood={exact >= 75 ? 'happy' : 'calm'}><p>{nb(summary(exact, count('blunder', true), errors.length))}</p></Coach>
           <div className="accuracy" aria-live="polite">
-            <p><span>{t('Ваша точность')}</span><strong>{exact}%</strong></p>
-            <p><span>{t('Точность соперника')}</span><strong>{exactRival === null ? '—' : `${exactRival}%`}</strong></p>
+            <p><span>{t('Ваша точность')}</span><strong><Count to={exact} />%</strong></p>
+            <p><span>{t('Точность соперника')}</span><strong>{exactRival === null ? '—' : <><Count to={exactRival} />%</>}</strong></p>
           </div>
           <div className="review-next">
             <button className="btn btn-main btn-big" onClick={() => go(1)}>{t('Смотреть по ходам')}</button>
@@ -263,6 +264,22 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
       )}
     </Screen>
   )
+}
+
+/** Число набегает от нуля. Диктору и тестам сразу доступно настоящее. */
+function Count({ to }: { to: number }) {
+  const [part, setPart] = useState(() => (lively() ? 0 : 1))
+  useEffect(() => {
+    if (part === 1) return
+    const began = performance.now()
+    let frame = requestAnimationFrame(function step(now) {
+      const x = Math.min(1, Math.max(0, now - began) / 900)
+      setPart(x)
+      if (x < 1) frame = requestAnimationFrame(step)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return <><span className="sr-only">{to}</span><span className="count" aria-hidden="true">{Math.round(to * (1 - (1 - part) ** 3))}</span></>
 }
 
 /** Полоска перевеса у доски: светлая часть — шансы белых. */

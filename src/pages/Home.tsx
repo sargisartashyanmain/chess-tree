@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react'
-import Diagram from '../Diagram'
 import { Icon, type IconName } from '../Icon'
-import { San } from '../San'
+import LiveGame from '../LiveGame'
+import { usePieces } from '../pieces'
 import { ENDGAMES } from '../data/endgames'
 import { GAMBITS } from '../data/gambits'
 import { OPENINGS } from '../data/openings'
 import { STAGES, stageFor } from '../data/roadmap'
 import { ENDGAME, MIDDLEGAME } from '../data/themes'
-import { LESSONS, chapterKey, solved, studied, type Lesson } from '../lessons'
+import { LESSONS, solved, studied } from '../lessons'
 import { useProgress } from '../progress'
 import { dailyPlan } from '../plan'
 import { dayKey, streak } from '../schedule'
@@ -15,29 +14,8 @@ import { days } from './Stats'
 import { PUZZLES, byTheme } from '../puzzles'
 import { href } from '../router'
 import { nb } from '../text'
-import { moveNumber } from '../tree'
 import { Cards } from './lists'
 import { t } from '../i18n'
-
-/** Живой показ урока: доска сама проигрывает ближайший неизученный вариант. */
-function Demo({ lesson, at }: { lesson: Lesson; at: number }) {
-  const { moves, notes, side } = lesson.chapters[at]
-  const [step, setStep] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? moves.length : 0))
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setTimeout(() => setStep((s) => (s < moves.length ? s + 1 : 0)), step === moves.length ? 5000 : 2200)
-    return () => clearTimeout(timer)
-  }, [step, moves])
-  const move = moves[step - 1]
-  return (
-    <a className="demo" href={href(lesson.section, lesson.id)} aria-label={t('Открыть урок: {name}', { name: lesson.name })}>
-      <Diagram fen={move?.after ?? lesson.chapters[at].fen} side={side} marks={move ? [move.from, move.to] : []} />
-      <span className="demo-note">
-        {move ? <><b>{moveNumber(move)} <San move={move} /></b> {nb(notes[step - 1] ?? '')}</> : <b>{lesson.name}</b>}
-      </span>
-    </a>
-  )
-}
 
 const modes: [string, IconName, string, string][] = [
   ['#/play', 'play', t('Партия с компьютером'), t('Соперник вашего уровня, после партии разбор')],
@@ -50,6 +28,7 @@ const modes: [string, IconName, string, string][] = [
 
 export default function Home() {
   const p = useProgress()
+  const pieces = usePieces()
   const failed = PUZZLES.filter((x) => p.puzzles[x.id] === 'fail').length
   const right = PUZZLES.filter((x) => p.puzzles[x.id] === 'ok').length
   const started = p.rated > 0 || Object.keys(p.lessons).length > 0 || Object.keys(p.endgames).length > 0 || Object.keys(p.days).length > 0
@@ -64,14 +43,13 @@ export default function Home() {
       return studied(p, id) < l.keys.length || (l.tasks ? solved(p, l.tasks) < byTheme(l.tasks).length : !p.endgames[id])
     }
     const total = s.ids.reduce((n, id) => n + LESSONS[id].keys.length, 0)
-    return { ...s, total, done: s.ids.reduce((n, id) => n + studied(p, id), 0), next: [...s.ids.filter(unfinished), ...s.ids.filter((id) => !unfinished(id))].slice(0, 4) }
+    return { ...s, total, done: s.ids.reduce((n, id) => n + studied(p, id), 0), next: [...s.ids.filter(unfinished), ...s.ids.filter((id) => !unfinished(id))].slice(0, 3) }
   })
 
   // Продолжаем начатый урок, а если такого нет — первый неизученный.
   const ids = sections.flatMap((s) => s.ids)
   const open = ids.filter((id) => studied(p, id) < LESSONS[id].keys.length)
   const lesson = LESSONS[open.find((id) => studied(p, id) > 0) ?? open[0] ?? ids[0]]
-  const at = Math.max(0, lesson.chapters.findIndex((c) => !p.lessons[chapterKey(lesson, c)]))
 
   const plan = dailyPlan(p)
   const left = plan.filter((x) => x.done < x.goal)
@@ -120,7 +98,7 @@ export default function Home() {
             <a href={href('stats')}>{t('Мои результаты')}</a>
           </p>
         </div>
-        <Demo key={`${lesson.id}${at}`} lesson={lesson} at={at} />
+        <LiveGame />
       </section>
 
       <ul className="modes">
@@ -131,7 +109,7 @@ export default function Home() {
 
       <a className="home-road" href={href('roadmap')}>
         <span><b>{t('Путь шахматиста')}</b>{nb(t(stageFor(p.rating).text))}</span>
-        <ol>{STAGES.map((s) => <li key={s.id} aria-current={(p.test || p.rated > 0) && s === stageFor(p.rating) ? 'step' : undefined}><b>{t(s.name)}</b> {s.range}</li>)}</ol>
+        <ol>{STAGES.map((s) => <li key={s.id} aria-current={(p.test || p.rated > 0) && s === stageFor(p.rating) ? 'step' : undefined}>{pieces[`w${s.piece}`]()}<span><b>{t(s.name)}</b> {s.range}</span></li>)}</ol>
       </a>
 
       {sections.map((s) => (

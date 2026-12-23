@@ -42,15 +42,16 @@ test('партия с компьютером: ответ, сдача и разб
   await page.goto('/#/play')
   await page.getByRole('button', { name: /Лиза/ }).click()
   await page.getByRole('button', { name: 'Начать партию' }).click()
-  // Дальше 3. g4 или 2. g4 — грубая ошибка при любом ответе.
   await move(page, 'f2', 'f3')
   await expect(verdict(page)).toHaveText('Ваш ход')
-  await move(page, 'g2', 'g4')
-  await expect(verdict(page)).toHaveText(/Ваш ход|Победа соперника/)
-  if ((await verdict(page).textContent()) === 'Ваш ход') {
-    page.on('dialog', (d) => d.accept())
-    await page.getByRole('button', { name: 'Сдаться' }).click()
-  }
+  // Ферзь отдан даром: это грубая ошибка при любом ответе соперника.
+  await page.evaluate(() => localStorage.setItem('chess-game', JSON.stringify({ level: 2, side: 'w', opening: '', path: '/e2e4/e7e5/d1h5/b8c6' })))
+  await page.reload()
+  await page.getByRole('button', { name: 'Продолжить партию' }).click()
+  await move(page, 'h5', 'h7')
+  await expect(verdict(page)).toHaveText('Ваш ход')
+  page.on('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: 'Сдаться' }).click()
   // Во время партии сайт ничего не оценивает.
   await expect(page.locator('.board-mark, .move-note')).toHaveCount(0)
   const over = page.getByRole('dialog')
@@ -164,9 +165,11 @@ test('друг входит по ссылке: ход, фраза и сдача'
 })
 
 const PAGES = ['', 'roadmap', 'gambits', 'gambits/evans', 'gambits/evans/map', 'puzzles', 'puzzles/blitz', 'play', 'friend', 'games', 'own', 'vision', 'vision/coords', 'repertoire', 'review', 'board', 'stats', 'settings', 'test']
-for (const theme of ['dark', 'light']) for (const half of [0, 1])
+for (const theme of ['dark', 'light', 'night', 'book', 'marble']) for (const half of [0, 1])
   test(`доступность страниц, тема ${theme}, часть ${half + 1}`, async ({ page }) => {
     test.setTimeout(180_000)
+    // Полупрозрачный текст посреди появления — не ошибка контраста.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.addInitScript((x) => localStorage.setItem('chess-look', JSON.stringify({ theme: x })), theme)
     const bad: string[] = []
     for (const p of PAGES.filter((_, i) => i % 2 === half)) {

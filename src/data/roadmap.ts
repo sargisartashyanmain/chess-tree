@@ -15,6 +15,8 @@ export interface Step extends Topic {
   right: Topic[]
 }
 export interface Stage {
+  /** Фигура этапа: путь идёт от пешки к королю. */
+  piece: 'P' | 'N' | 'R' | 'Q'
   id: string
   name: string
   range: string
@@ -26,7 +28,7 @@ export interface Stage {
 
 export const STAGES: Stage[] = [
   {
-    id: 'base', name: 'Основа', range: '< 1000', from: 0,
+    piece: 'P', id: 'base', name: 'Основа', range: '< 1000', from: 0,
     text: 'Перестать отдавать фигуры и научиться ставить простой мат.',
     steps: [
       {
@@ -59,7 +61,7 @@ export const STAGES: Stage[] = [
     ],
   },
   {
-    id: 'tactics', name: 'Тактика', range: '1000–1400', from: 1000,
+    piece: 'N', id: 'tactics', name: 'Тактика', range: '1000–1400', from: 1000,
     text: 'Видеть удары на два хода вперёд и доводить пешку до ферзя.',
     steps: [
       {
@@ -107,7 +109,7 @@ export const STAGES: Stage[] = [
     ],
   },
   {
-    id: 'plans', name: 'Планы и расчёт', range: '1400–1800', from: 1400,
+    piece: 'R', id: 'plans', name: 'Планы и расчёт', range: '1400–1800', from: 1400,
     text: 'Считать на три хода, играть по плану и знать главные ладейные позиции.',
     steps: [
       {
@@ -148,7 +150,7 @@ export const STAGES: Stage[] = [
     ],
   },
   {
-    id: 'mastery', name: 'Мастерство', range: '1800+', from: 1800,
+    piece: 'Q', id: 'mastery', name: 'Мастерство', range: '1800+', from: 1800,
     text: 'Тихие ходы, точные окончания и глубокий репертуар.',
     steps: [
       {

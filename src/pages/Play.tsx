@@ -15,7 +15,7 @@ import { getProgress, recordGame, useProgress } from '../progress'
 import { pathMoves, pathOf } from '../repertoire'
 import type { Side } from '../state'
 import { nb } from '../text'
-import { usePieces } from '../pieces'
+import Portrait, { FACES, moodOf } from '../Portrait'
 import { useSound } from '../sound'
 
 interface Setup { level: number; side: Side; opening: string; path: string }
@@ -59,7 +59,6 @@ export default function Play({ route: [, opening = ''] }: { route: string[] }) {
   const [side, setSide] = useState<Side | 'random'>(() => (LESSONS[opening]?.section === 'gambits' ? LESSONS[opening].chapters[0].side : 'w'))
   const openings = Object.values(LESSONS).filter((l) => l.section === 'gambits')
 
-  const pieces = usePieces()
   const rival = CHARACTERS[level - 1]
   const favourites = [...new Set([...rival.openings.w, ...rival.openings.b])].map((id) => LESSONS[id].name)
 
@@ -90,7 +89,7 @@ export default function Play({ route: [, opening = ''] }: { route: string[] }) {
           <div className="rivals">
             {CHARACTERS.map((c, i) => (
               <button key={c.name} type="button" aria-pressed={level === i + 1} onClick={() => setLevel(i + 1)}>
-                <span className="icon" aria-hidden="true">{pieces[`${i === LEVELS.length - 1 ? 'b' : 'w'}${c.piece}`]()}</span>
+                <Portrait who={FACES[i]} mood={level === i + 1 ? 'happy' : 'calm'} />
                 <b>{c.name}</b><small>{t('Уровень {n}', { n: i + 1 })}</small>
               </button>
             ))}
@@ -201,6 +200,7 @@ function Match({ setup, onAgain, onRematch }: { setup: Setup; onAgain: () => voi
     setSeen(true)
     setReview(true)
   }
+  const mood = moodOf(trail.slice(book), side, !yours, end?.result)
   const head = end
     ? end.result === 'win' ? t('Вы победили') : end.result === 'draw' ? t('Ничья') : t('Победа соперника: {name}', { name: rival.name })
     : error ? t('Соперник не отвечает') : yours ? t('Ваш ход') : t('{name} думает', { name: rival.name })
@@ -231,15 +231,18 @@ function Match({ setup, onAgain, onRematch }: { setup: Setup; onAgain: () => voi
       {end && !seen && (
         <GameOver
           result={end.result} text={end.text} moves={trail.length} onReview={trail.length ? openReview : null}
-          facts={<><span><b>{Math.ceil(trail.length / 2)}</b>{t('Ходов')}</span><span><b>{rival.name}</b>{t('Уровень {n}', { n: level })}</span></>}
+          facts={<><span><b>{Math.ceil(trail.length / 2)}</b>{t('Ходов')}</span><span className="with-face"><Portrait who={FACES[level - 1]} mood={mood} /><b>{rival.name}</b>{t('Уровень {n}', { n: level })}</span></>}
         >
           <button className="btn" onClick={onAgain}>{t('Новая партия')}</button>
           <button className="btn" onClick={onRematch}>{t('Реванш')}</button>
         </GameOver>
       )}
+      <div className="with-rival">
+      <span className={`rival-face${!yours && !end ? ' is-thinking' : ''}`}><Portrait who={FACES[level - 1]} mood={mood} /></span>
       <div className={`verdict${end?.result === 'win' ? ' is-good' : end?.result === 'loss' ? ' is-bad' : ''}`} aria-live="polite">
         <strong>{head}</strong>
         <p>{nb(end ? end.text : error ? t('Не удалось загрузить движок. Проверьте соединение и повторите.') : side === 'w' ? t('Вы играете белыми.') : t('Вы играете чёрными.'))}</p>
+      </div>
       </div>
       <p className="meta">
         <span>{t('Соперник')} <b>{rival.name}</b>, {t('Уровень {n}', { n: level }).toLowerCase()}</span>

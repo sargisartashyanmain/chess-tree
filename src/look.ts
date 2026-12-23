@@ -1,8 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { t } from './i18n'
+import marble from './textures/marble.webp'
+import wood from './textures/wood.webp'
 
 /** Внешний вид: хранится отдельно от прогресса, у каждого устройства свой. */
-export const THEMES = { dark: t('Тёмная'), light: t('Светлая'), system: t('Как в системе') }
+export const THEMES = { dark: t('Тёмная'), light: t('Светлая'), night: t('Ночной турнир'), book: t('Старая книга'), marble: t('Мрамор'), system: t('Как в системе') }
+/** Фон страницы: им же красится полоса браузера на телефоне. Повторён в index.html, чтобы страница не мигала. */
+const GROUND: Record<string, string> = { dark: '#14281f', light: '#eef3ec', night: '#10182b', book: '#f3e9d3', marble: '#eceef0' }
 /** Светлое поле, тёмное поле, буквы и цифры на светлом и на тёмном. */
 export const BOARDS = {
   wood: { name: t('Дерево'), colors: ['#ecd9b4', '#ad7448', '#7a4a28', '#fdf3df'] },
@@ -10,6 +14,22 @@ export const BOARDS = {
   blue: { name: t('Море'), colors: ['#dfe7ec', '#6f93ab', '#3d5f76', '#f4f9fc'] },
   violet: { name: t('Сирень'), colors: ['#e9e3f2', '#8f7ab5', '#5d4787', '#f8f5fd'] },
   grey: { name: t('Газета'), colors: ['#e6e6e3', '#96968f', '#55554f', '#ffffff'] },
+  night: { name: t('Ночь'), colors: ['#c6d1e6', '#55709b', '#33496e', '#f2f6ff'] },
+  book: { name: t('Гравюра'), colors: ['#f7efdc', '#cdb68c', '#6b5230', '#3a2a14'] },
+  marble: { name: t('Мрамор'), colors: ['#eff0ee', '#7f8f8c', '#4a5855', '#ffffff'] },
+}
+/** Рисунок поверх полей: для светлых и для тёмных. */
+const HATCH = 'repeating-linear-gradient(45deg, rgb(58 42 20 / 0.42) 0 1px, transparent 1px 5px)'
+const TEXTURE: Partial<Record<keyof typeof BOARDS, [string, string]>> = {
+  wood: [`url(${wood})`, `url(${wood})`],
+  marble: [`url(${marble})`, `url(${marble})`],
+  book: ['none', HATCH],
+}
+/** Большие темы приносят свою доску и фигуры. Потом их можно сменить отдельно. */
+const KIT: Partial<Record<keyof typeof THEMES, Pick<Look, 'board' | 'pieces'>>> = {
+  night: { board: 'night', pieces: 'flat' },
+  book: { board: 'book', pieces: 'classic' },
+  marble: { board: 'marble', pieces: 'classic' },
 }
 export const PIECES = { classic: t('Классические'), wood: t('Деревянные'), flat: t('Силуэты') }
 export const COORDS = { off: t('Скрыть'), normal: t('Обычные'), large: t('Крупные') }
@@ -47,12 +67,16 @@ const light = window.matchMedia('(prefers-color-scheme: light)')
 function apply() {
   const root = document.documentElement
   const [a, b] = BOARDS[look.board].colors
+  const [texA, texB] = TEXTURE[look.board] ?? ['none', 'none']
   root.dataset.theme = look.theme === 'system' ? (light.matches ? 'light' : 'dark') : look.theme
   // До загрузки стилей фон красит страница, дальше — стили.
   root.style.background = ''
   root.style.setProperty('--sq-light', a)
   root.style.setProperty('--sq-dark', b)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', root.dataset.theme === 'light' ? '#eef3ec' : '#14281f')
+  root.style.setProperty('--tex-light', texA)
+  root.style.setProperty('--tex-dark', texB)
+  root.dataset.motion = look.speed === 'off' ? 'off' : 'on'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', GROUND[root.dataset.theme])
   listeners.forEach((l) => l())
 }
 export function startLook() {
@@ -64,8 +88,13 @@ export function startLook() {
     apply()
   })
 }
+/** Можно ли двигать и мигать: так решают и настройки сайта, и настройки системы. */
+export const lively = () => look.speed !== 'off' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 export function setLook(patch: Partial<Look>) {
-  look = { ...look, ...patch }
+  // Уходя из большой темы, возвращаем обычную доску, если её не меняли.
+  const from = KIT[look.theme]
+  const kit = patch.theme && (KIT[patch.theme] ?? (from && from.board === look.board ? { board: DEFAULT.board, pieces: DEFAULT.pieces } : {}))
+  look = { ...look, ...kit, ...patch }
   try {
     localStorage.setItem(KEY, JSON.stringify(look))
   } catch {

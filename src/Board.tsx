@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as Key } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as Key } from 'react'
 import type { Move } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import Badge from './Badge'
 import DrawLayer from './DrawLayer'
 import { boardKey } from './drawing'
+import { Alarm, Flash, Shatter, kingInCheck, useForward } from './effects'
 import { BOARDS, MS, useLook } from './look'
 import { SETS } from './pieces'
 import { moveName, pieceName } from './San'
@@ -48,6 +49,12 @@ function squareName(fen: string, square: string, bare?: boolean) {
   return bare ? t('поле') : `${square}, ${name}`
 }
 
+const wide = window.matchMedia('(min-width: 901px)')
+const useWide = () => useSyncExternalStore((l) => {
+  wide.addEventListener('change', l)
+  return () => wide.removeEventListener('change', l)
+}, () => wide.matches)
+
 export default function Board({ fen, lastMove, flipped, active = true, selected, onSelect, onMove, arrows = [], mark, qualityOf, bare, onPick, tint }: Props) {
   const look = useLook()
   const pieces = SETS[look.pieces]
@@ -56,6 +63,11 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
   const [promotion, setPromotion] = useState<Move[] | null>(null)
   const placed = useMoveSound(fen, lastMove)
   const legal = active ? movesFor(fen) : []
+  /** На широком экране буквы и цифры стоят на рамке, на телефоне — в полях: место там дороже. */
+  const framed = useWide() && look.coords !== 'off' && !bare
+  const forward = useForward(fen, lastMove)
+  const attacked = kingInCheck(fen, lastMove)
+  const mated = attacked !== null && lastMove!.san.endsWith('#')
 
   function close() {
     onSelect(null)
@@ -118,6 +130,7 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
     squareStyles[lastMove.from] = { backgroundColor: MARK }
     squareStyles[lastMove.to] = { backgroundColor: MARK }
   }
+  if (attacked) squareStyles[attacked] = { ...squareStyles[attacked], backgroundImage: 'radial-gradient(circle, rgb(225 40 40 / 0.95) 20%, rgb(225 40 40 / 0.55) 55%, transparent 78%)' }
   if (selected) {
     squareStyles[selected] = { backgroundColor: MARK }
     for (const m of legal.filter((m) => m.from === selected))
@@ -138,7 +151,15 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
       if (quality) marks.set(m.to, quality)
     }
 
+  const files = flipped ? 'hgfedcba' : 'abcdefgh'
   return (
+    <div className={`board-frame${framed ? ' has-coords' : ''}`}>
+    {framed && (
+      <div className={`frame-coords${look.coords === 'large' ? ' is-large' : ''}`} aria-hidden="true">
+        <span className="frame-files">{[...files].map((x) => <i key={x}>{x}</i>)}</span>
+        <span className="frame-ranks">{[...files].map((_, i) => <i key={i}>{flipped ? i + 1 : 8 - i}</i>)}</span>
+      </div>
+    )}
     <div
       ref={box}
       className="board"
@@ -163,9 +184,10 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
           pieces,
           animationDurationInMs: MS[look.speed],
           showAnimations: look.speed !== 'off',
-          showNotation: look.coords !== 'off' && !bare,
-          lightSquareStyle: { backgroundColor: light },
-          darkSquareStyle: { backgroundColor: dark },
+          showNotation: look.coords !== 'off' && !bare && !framed,
+          draggingPieceStyle: { transform: 'scale(1.18) translateY(-6%)', filter: 'drop-shadow(0 10px 8px rgb(0 0 0 / 0.4))' },
+          lightSquareStyle: { backgroundColor: light, backgroundImage: 'var(--tex-light)' },
+          darkSquareStyle: { backgroundColor: dark, backgroundImage: 'var(--tex-dark)' },
           lightSquareNotationStyle: { color: onLight, ...letters },
           darkSquareNotationStyle: { color: onDark, ...letters },
           dropSquareStyle: { boxShadow: 'inset 0 0 0 4px #d6cd4a' },
@@ -184,6 +206,10 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
       {[...marks].map(([square, quality]) => {
         return <span key={square} className="board-mark" style={place(square)}><Badge quality={quality} /></span>
       })}
+      {(selected || mated) && <style>{`${selected ? `.board #board-square-${selected} svg{transform:scale(1.1) translateY(-4%)}` : ''}${mated ? `.board #board-square-${attacked} [data-piece] svg{transform:rotate(${files.indexOf(attacked![0]) > 5 ? -82 : 82}deg);animation:king-falls 700ms 250ms cubic-bezier(.5,0,.7,1) backwards}` : ''}`}</style>}
+      {forward?.captured && <Shatter key={fen} move={forward} place={place} />}
+      {attacked && <Alarm key={`k${fen}`} style={place(attacked)} />}
+      {mark && !selected && (mark.quality === 'brilliant' || mark.quality === 'great') && <Flash key={`f${fen}`} quality={mark.quality} style={place(mark.square)} />}
       {cursor && <i className="board-cursor" style={place(cursor)} />}
       <DrawLayer id={boardKey(fen)} flipped={!!flipped} />
       {promotion && (
@@ -207,6 +233,7 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
           <button className="btn" onClick={close}>{t('Отмена')}</button>
         </div>
       )}
+    </div>
     </div>
   )
 }

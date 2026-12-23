@@ -1,6 +1,6 @@
 import { Suspense, lazy, useState } from 'react'
 import { DEFAULT_POSITION } from 'chess.js'
-import { Icon } from '../Icon'
+import Medal from '../Medal'
 import { achievements, earned } from '../achievements'
 import InstallApp from '../InstallApp'
 import RatingChart from '../RatingChart'
@@ -65,7 +65,7 @@ export default function Stats() {
       <ul className="awards">
         {awards.map((a) => (
           <li key={a.id} className={a.done >= a.goal ? 'is-done' : undefined}>
-            <Icon name={a.icon} />
+            <Medal icon={a.icon} tier={a.tier} got={a.done >= a.goal} />
             <span><b>{a.name}</b>{nb(a.text)}{a.done >= a.goal ? <small>{t('получено')}</small> : a.goal > 1 && a.done > 0 && <progress value={a.done} max={a.goal} aria-label={t('{done} из {total}', { done: a.done, total: a.goal })} />}</span>
           </li>
         ))}
