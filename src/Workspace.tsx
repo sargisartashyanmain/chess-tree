@@ -1,0 +1,68 @@
+import { useState, type ReactNode } from 'react'
+import type { Move } from 'chess.js'
+import Board from './Board'
+import MoveTree from './MoveTree'
+import Screen from './Screen'
+import { boardKey } from './drawing'
+import type { Game } from './game'
+import { t } from './i18n'
+
+interface Props {
+  game: Game
+  title: string
+  back: { href: string; name: string }
+  /** Кто внизу доски. */
+  side: 'w' | 'b'
+  /** Ход за человеком: можно двигать фигуры и нажимать на возможные ходы. */
+  active: boolean
+  fan: boolean
+  onMove: (move: Move) => boolean | void
+  arrow?: Move | null
+  wrong?: ReadonlySet<string>
+  controls: ReactNode
+  children: ReactNode
+}
+
+/** Экран задачи или окончания: доска, задание и дерево сыгранных и возможных ходов. */
+export default function Workspace({ game, title, back, side, active, fan, onMove, arrow, wrong, controls, children }: Props) {
+  const [selected, setSelected] = useState<string | null>(null)
+  const [hover, setHover] = useState<Move[] | null>(null)
+  const last = game.nodes[game.current].trail.at(-1)
+  const arrows = arrow ? [arrow] : active && hover ? [hover.at(-1)!] : []
+
+  return (
+    <Screen
+      title={title}
+      back={back}
+      board={
+        <Board
+          fen={last?.after ?? game.fen}
+          lastMove={last}
+          flipped={side === 'b'}
+          active={active}
+          selected={selected}
+          onSelect={setSelected}
+          onMove={onMove}
+          arrows={arrows}
+        />
+      }
+      drawId={boardKey(last?.after ?? game.fen)}
+      controls={controls}
+      side={
+        <MoveTree
+          game={game}
+          fan={fan}
+          active={active}
+          browse={false}
+          selected={selected}
+          wrong={wrong}
+          rootLabel={t('Позиция')}
+          onPlay={(trail) => onMove(trail.at(-1)!)}
+          onHover={setHover}
+        />
+      }
+    >
+      {children}
+    </Screen>
+  )
+}

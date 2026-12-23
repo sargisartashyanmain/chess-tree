@@ -1,0 +1,19 @@
+const PATHS = {
+  back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  flip: 'M7 4v14M3.500 14.500L7 18l3.500-3.500M17 20V6M13.500 9.500L17 6l3.500 3.500',
+  gambits: 'M12 21V11M12 11c0-4-6-3-6-8M12 11c0-4 6-3 6-8M9.500 18.500L12 21l2.500-2.500',
+  middlegame: 'M4 4l12 12M20 4L8 16M5 15l4 4M19 15l-4 4M4 20l2.500-2.500M20 20l-2.500-2.500',
+  endgame: 'M12 2.500v5M9.500 5h5M12 8c-6-2-10 5-5.500 9.500h11C22 13 18 6 12 8zM6.500 21h11',
+  puzzles: 'M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4M12 12l8-8M17 3.500V7h3.500',
+  pencil: 'M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3',
+  map: 'M4 12h4M8 12c5 0 3-7 8-7h4M8 12h12M8 12c5 0 3 7 8 7h4',
+  roadmap: 'M12 3v18M12 6h7M12 12H5M12 18h7',
+  close: 'M6 6l12 12M18 6L6 18',
+  board: 'M4 4h16v16H4zM12 4v16M4 12h16',
+}
+export type IconName = keyof typeof PATHS
+
+export const Icon = ({ name }: { name: IconName }) => (
+  <svg className="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>
+)

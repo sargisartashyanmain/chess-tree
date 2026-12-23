@@ -1,0 +1,160 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Move } from 'chess.js'
+import Workspace from '../Workspace'
+import { newGame, playTrail } from '../game'
+import { getProgress, recordPuzzle, useProgress } from '../progress'
+import { pickPuzzle, puzzleMoves, type Puzzle } from '../puzzles'
+import { nb } from '../text'
+import { pathKey } from '../tree'
+import { t } from '../i18n'
+
+interface Props {
+  title: string
+  pool: Puzzle[]
+  back: string
+  /** Адрес урока по этой теме. */
+  lesson?: string
+  /** Предлагать только задачи с ошибками, пока они не кончатся. */
+  mistakes?: boolean
+}
+
+export default function PuzzleTrainer({ title, pool, back, lesson, mistakes }: Props) {
+  function pick(skip?: string) {
+    const p = getProgress()
+    return pickPuzzle(mistakes ? pool.filter((x) => p.puzzles[x.id] === 'fail') : pool, p, skip)
+  }
+  const [puzzle, setPuzzle] = useState(() => pick())
+  const [round, setRound] = useState(0)
+
+  if (!puzzle)
+    return (
+      <main className="page empty">
+        <h1>{title}</h1>
+        <p className="lead">{t('Нерешённых ошибок нет. Сюда попадают задачи, решённые с ошибкой или подсказкой.')}</p>
+        <a className="btn btn-main" href="#/puzzles">{t('Решать задачи')}</a>
+      </main>
+    )
+  return (
+    <Solver
+      key={puzzle.id + round}
+      title={title}
+      lesson={lesson}
+      puzzle={puzzle}
+      back={back}
+      onRetry={() => setRound((r) => r + 1)}
+      onNext={() => {
+        setPuzzle(pick(puzzle.id))
+        setRound((r) => r + 1)
+      }}
+    />
+  )
+}
+
+interface SolverProps extends Omit<Props, 'pool' | 'mistakes'> {
+  puzzle: Puzzle
+  onNext: () => void
+  onRetry: () => void
+}
+
+function Solver({ title, puzzle, back, lesson, onNext, onRetry }: SolverProps) {
+  const progress = useProgress()
+  const moves = useMemo(() => puzzleMoves(puzzle), [puzzle])
+  const [game, setGame] = useState(() => newGame(puzzle.before))
+  const [showing, setShowing] = useState(false)
+  const [hinted, setHinted] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set())
+  const [lastWrong, setLastWrong] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [delta, setDelta] = useState(0)
+
+  const side = moves[1].color
+  const step = game.nodes[game.current].trail.length
+  const yours = step % 2 === 1 && !finished
+  const active = yours && !showing
+
+  useEffect(() => {
+    if (finished || (yours && !showing)) return
+    const timer = setTimeout(() => {
+      setGame((g) => playTrail(g, moves.slice(0, step + 1)))
+      if (step + 1 === moves.length) setFinished(true)
+    }, step === 0 ? 600 : showing ? 900 : 450)
+    return () => clearTimeout(timer)
+  }, [step, yours, showing, finished, moves])
+
+  /** Первая ошибка или подсказка сразу засчитывает неудачу. */
+  function fail() {
+    if (failed) return
+    setFailed(true)
+    setDelta(recordPuzzle(puzzle.id, puzzle.rating, false))
+  }
+
+  function onMove(move: Move) {
+    // В задачах на мат подходит любой мат, даже если в решении указан другой.
+    const mate = move.san.endsWith('#')
+    if (move.lan !== moves[step].lan && !mate) {
+      setWrong((w) => new Set(w).add(pathKey(game.current, move)))
+      setLastWrong(true)
+      fail()
+      return false
+    }
+    setLastWrong(false)
+    setHinted(false)
+    setGame((g) => playTrail(g, [...moves.slice(0, step), move]))
+    if (step + 1 >= moves.length || mate) {
+      setFinished(true)
+      if (!failed) setDelta(recordPuzzle(puzzle.id, puzzle.rating, true))
+    }
+  }
+
+  const [head, note] = finished
+    ? showing
+      ? [t('Решение показано'), t('Попробуйте повторить его сами.')]
+      : failed
+        ? [t('Решено не с первого раза'), t('Задача останется в разделе «Ошибки», пока не решите её чисто.')]
+        : [t('Верно'), t('Решено без ошибок.')]
+    : showing
+      ? [t('Показываем решение'), '']
+      : lastWrong
+        ? [t('Не этот ход'), t('Попробуйте другой.')]
+        : [side === 'w' ? t('Ход белых') : t('Ход чёрных'), step > 1 ? t('Верно, продолжайте.') : t('Найдите лучший ход.')]
+
+  return (
+    <Workspace
+      game={game}
+      title={title}
+      back={{ href: back, name: back === '#/' ? t('Главная') : t('К списку') }}
+      side={side}
+      active={active}
+      fan={!finished && !showing}
+      onMove={onMove}
+      arrow={hinted && active ? moves[step] : null}
+      wrong={wrong}
+      controls={
+        finished ? (
+          <>
+            <button className="btn" onClick={onRetry}>{t('Решить ещё раз')}</button>
+            <button className="btn btn-main" autoFocus onClick={onNext}>{t('Следующая задача')}</button>
+          </>
+        ) : (
+          <>
+            <button className="btn" disabled={!active || hinted} onClick={() => { setHinted(true); fail() }}>{t('Подсказка')}</button>
+            <button className="btn" disabled={!active} onClick={() => { setShowing(true); setLastWrong(false); fail() }}>{t('Решение')}</button>
+            <button className="btn" onClick={onNext}>{t('Пропустить')}</button>
+          </>
+        )
+      }
+    >
+      <div className={`verdict${finished && !failed ? ' is-good' : lastWrong && !finished ? ' is-bad' : ''}`} aria-live="polite">
+        <strong>{head}</strong>
+        <p>{nb(note)}</p>
+      </div>
+      <p className="meta">
+        <span>{t('Рейтинг')} <b>{progress.rating}</b>{delta !== 0 && <b className={delta > 0 ? 'up' : 'down'}> {delta > 0 ? '+' : '−'}{Math.abs(delta)}</b>}</span>
+        {finished && <span>{t('Сложность')} <b>{puzzle.rating}</b></span>}
+        {lesson && <a href={lesson}>{t('Открыть урок')}</a>}
+        {finished && <a href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer">{t('Задача на Lichess')}</a>}
+      </p>
+    </Workspace>
+  )
+}
