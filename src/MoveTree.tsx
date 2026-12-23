@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Move } from 'chess.js'
+import Badge from './Badge'
 import { START, type Game } from './game'
 import { PieceIcon, San, moveName, pieceName } from './San'
+import { QUALITY, type Quality } from './quality'
 import { plural } from './text'
 import { follow, groupByPiece, moveNumber, movesFor, pathKey, trunk, type TrunkMove } from './tree'
 import { t } from './i18n'
@@ -17,6 +19,8 @@ interface Props {
   selected?: string | null
   /** Ходы, которые уже попробовали и ошиблись. */
   wrong?: ReadonlySet<string>
+  /** Качество хода, если оно уже известно. */
+  qualityOf?: (move: Move) => Quality | undefined
   /** Название ветки, которая начинается этим ходом. */
   label?: (trail: Move[]) => string
   /** Заголовок над развилкой в текущей позиции. */
@@ -27,7 +31,7 @@ interface Props {
 }
 
 /** Дерево растёт только вниз: ствол — партия, от него отходят подписанные ветки. */
-export default function MoveTree({ game, fan = false, active = true, browse = true, selected, wrong, label, forkTitle, rootLabel = t('Начало'), onPlay, onHover }: Props) {
+export default function MoveTree({ game, fan = false, active = true, browse = true, selected, wrong, qualityOf, label, forkTitle, rootLabel = t('Начало'), onPlay, onHover }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   const rows = trunk(game)
@@ -59,6 +63,7 @@ export default function MoveTree({ game, fan = false, active = true, browse = tr
         onClick={() => onPlay(r.trail)}
       >
         <San move={r.move} />
+        {qualityOf?.(r.move) && <Badge quality={qualityOf(r.move)!} />}
       </button>
       {r.others.length > 0 && game.nodes[r.key].parent !== game.current && (
         <button
@@ -104,17 +109,20 @@ export default function MoveTree({ game, fan = false, active = true, browse = tr
                 {group.map((m) => {
                   const key = pathKey(game.current, m)
                   const trail = [...here.trail, m]
+                  const quality = qualityOf?.(m)
                   return (
                     <button
                       key={m.lan}
                       className={`chip${game.nodes[key] ? ' is-played' : ''}${wrong?.has(key) ? ' is-wrong' : ''}${selected && m.piece === 'p' && m.from !== selected ? ' is-dim' : ''}`}
                       disabled={!active}
-                      aria-label={t('Сыграть: {move}', { move: moveName(m) })}
+                      aria-label={`${t('Сыграть: {move}', { move: moveName(m) })}${quality ? `. ${QUALITY[quality].name}` : ''}`}
+                      title={quality && QUALITY[quality].name}
                       onClick={() => onPlay(trail)}
                       onMouseEnter={() => hover(trail)}
                       onFocus={() => hover(trail)}
                       onBlur={() => hover(null)}
                     >
+                      {quality && <Badge quality={quality} silent />}
                       <San move={m} short />
                     </button>
                   )

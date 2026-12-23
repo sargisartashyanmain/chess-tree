@@ -16,6 +16,7 @@ A chess trainer that runs entirely in the browser. No account, no server: progre
 - **Results**: rating graph, weak themes and progress transfer in a file.
 - **Works offline** and installs on a phone like an app.
 - **Drawing on the board**: right mouse button, or the pencil on a touch screen.
+- **Move quality icons**, from brilliant to blunder: on every possible move of the free board, on your moves against the computer and in game analysis, with the expected reply.
 - **Sounds** for moves, captures, checks and answers, with a switch in the header.
 - **Languages**: Russian, English, Spanish.
 

@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Move } from 'chess.js'
+import Badge from './Badge'
 import Board from './Board'
 import { Icon } from './Icon'
 import { San } from './San'
 import Screen from './Screen'
+import { describe } from './describe'
 import { boardKey } from './drawing'
-import { accuracy, judge, leaveOwn, leaveTheory, type Judged, type Quality } from './gameReview'
+import { accuracy, judge, leaveOwn, leaveTheory, type Judged } from './gameReview'
 import { t } from './i18n'
+import { QUALITIES, QUALITY, isBad, type Quality } from './quality'
 import { useProgress } from './progress'
 import type { Side } from './state'
 import { nb } from './text'
 import { moveNumber } from './tree'
 
-const NAMES: Record<Quality, string> = { good: t('Хороший ход'), inaccuracy: t('Неточность'), mistake: t('Ошибка'), blunder: t('Грубая ошибка') }
-const SIGN: Record<Quality, string> = { good: '', inaccuracy: '?!', mistake: '?', blunder: '??' }
-/** На одну позицию. Партия в 40 ходов занимает секунд пятнадцать. */
-const MS = 180
+/** На одну позицию. Партия в 40 ходов занимает секунд двадцать. */
+const MS = 220
 
 interface Props {
   moves: Move[]
@@ -66,9 +67,9 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
   const move = moves[at - 1]
   const info = judged[at - 1]
   const ready = judged.length === moves.length
-  const errors = moves.flatMap((m, i) => (m.color === side && judged[i] && ['mistake', 'blunder'].includes(judged[i].quality) ? [i + 1] : []))
+  const errors = moves.flatMap((m, i) => (m.color === side && judged[i] && isBad(judged[i].quality) ? [i + 1] : []))
   const next = errors.find((n) => n > at)
-  const count = (q: Quality) => judged.filter((j, i) => moves[i].color === side && j.quality === q).length
+  const count = (q: Quality, own: boolean) => judged.filter((j, i) => (moves[i].color === side) === own && j.quality === q).length
   const mine = move?.color === side
 
   const opening = own && own.ply >= (theory?.ply ?? 0) ? { ...own, name: t('Мой репертуар'), href: `#/repertoire/${side}` } : theory && { ...theory, name: `${theory.lesson.name}. ${theory.chapter.name}`, href: `#/gambits/${theory.lesson.id}/${theory.chapter.id}` }
@@ -84,6 +85,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
           lastMove={move}
           flipped={(side === 'b') !== flipped}
           active={false}
+          mark={move && info && { square: move.to, quality: info.quality }}
           selected={null}
           onSelect={() => {}}
           onMove={() => false}
@@ -107,7 +109,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
                 {(m.color === 'w' || i === 0) && <span className="num">{moveNumber(m)}</span>}
                 <button aria-current={at === i + 1 ? 'step' : undefined} onClick={() => go(i + 1)}>
                   <San move={m} />
-                  {judged[i] && SIGN[judged[i].quality] && <em className={judged[i].quality} title={NAMES[judged[i].quality]}>{SIGN[judged[i].quality]}</em>}
+                  {judged[i] && <Badge quality={judged[i].quality} />}
                 </button>
               </li>
             ))}
@@ -121,8 +123,9 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
           <strong><span className="num">{moveNumber(move)}</span> <San move={move} /></strong>
           {info ? (
             <>
-              <p><b className={info.quality === 'good' ? 'up' : info.quality === 'inaccuracy' ? undefined : 'down'}>{NAMES[info.quality]}{mine ? '' : ` (${t('ход соперника')})`}.</b> {info.drop >= 5 && nb(t('Шансы упали на {n}%.', { n: Math.round(info.drop) }))}</p>
-              {info.better && <p>{t('Сильнее было')} <b><San move={info.better} /></b></p>}
+              <p className="move-note-head"><Badge quality={info.quality} silent /><b>{QUALITY[info.quality].name}</b>{!mine && <span>{t('ход соперника')}</span>}</p>
+              <p>{nb(QUALITY[info.quality].about)} {info.drop >= 5 && nb(t('Шансы упали на {n}%.', { n: Math.round(info.drop) }))}</p>
+              {info.better && <p>{t('Сильнее было')} <b><San move={info.better} /></b>. {nb(describe(info.better))}</p>}
             </>
           ) : (
             !error && <p className="muted">{t('Движок ещё не дошёл до этого хода.')}</p>
@@ -132,7 +135,14 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
         <div className="verdict" aria-live="polite">
           <strong>{ready ? t('Точность {n}%', { n: accuracy(moves, judged, side) ?? 0 }) : t('Разбираем партию')}</strong>
           {ready ? (
-            <p>{nb(`${t('Ваши ходы.')} ${t('Грубых ошибок: {a}, ошибок: {b}, неточностей: {c}.', { a: count('blunder'), b: count('mistake'), c: count('inaccuracy') })}`)}</p>
+            <table className="tally">
+              <thead><tr><th scope="col"><span className="sr-only">{t('Качество хода')}</span></th><th scope="col">{t('Вы')}</th><th scope="col">{t('Соперник')}</th></tr></thead>
+              <tbody>
+                {QUALITIES.filter((q) => count(q, true) + count(q, false)).map((q) => (
+                  <tr key={q}><th scope="row"><Badge quality={q} silent />{QUALITY[q].name}</th><td>{count(q, true)}</td><td>{count(q, false)}</td></tr>
+                ))}
+              </tbody>
+            </table>
           ) : (
             <progress value={judged.length} max={moves.length} aria-label={t('Разбираем партию')} />
           )}

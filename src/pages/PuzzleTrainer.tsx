@@ -8,6 +8,11 @@ import { nb } from '../text'
 import { pathKey } from '../tree'
 import { t } from '../i18n'
 import { playSound, useSound } from '../sound'
+import Badge from '../Badge'
+import { San } from '../San'
+import { describe } from '../describe'
+import { judgeMove } from '../judgeMove'
+import { QUALITY, type Quality } from '../quality'
 
 interface Props {
   title: string
@@ -71,7 +76,7 @@ export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следу�
   const [hinted, setHinted] = useState(false)
   const [failed, setFailed] = useState(false)
   const [wrong, setWrong] = useState<ReadonlySet<string>>(new Set())
-  const [lastWrong, setLastWrong] = useState(false)
+  const [lastWrong, setLastWrong] = useState<Move | null>(null)
   const [finished, setFinished] = useState(false)
   const [delta, setDelta] = useState(0)
 
@@ -103,12 +108,12 @@ export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следу�
     const mate = move.san.endsWith('#')
     if (move.lan !== moves[step].lan && !mate) {
       setWrong((w) => new Set(w).add(pathKey(game.current, move)))
-      setLastWrong(true)
+      setLastWrong(move)
       playSound('wrong')
       fail()
       return false
     }
-    setLastWrong(false)
+    setLastWrong(null)
     setHinted(false)
     setGame((g) => playTrail(g, [...moves.slice(0, step), move]))
     if (step + 1 >= moves.length || mate) {
@@ -149,7 +154,7 @@ export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следу�
         ) : (
           <>
             <button className="btn" disabled={!active || hinted} onClick={() => { setHinted(true); fail() }}>{t('Подсказка')}</button>
-            <button className="btn" disabled={!active} onClick={() => { setShowing(true); setLastWrong(false); fail() }}>{t('Решение')}</button>
+            <button className="btn" disabled={!active} onClick={() => { setShowing(true); setLastWrong(null); fail() }}>{t('Решение')}</button>
             <button className="btn" onClick={onNext}>{t('Пропустить')}</button>
           </>
         )
@@ -159,6 +164,7 @@ export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следу�
         <strong>{head}</strong>
         <p>{nb(note)}</p>
       </div>
+      {lastWrong && !finished && <WhyWrong key={lastWrong.lan} move={lastWrong} />}
       <p className="meta">
         <span>{t('Рейтинг')} <b>{progress.rating}</b>{delta !== 0 && <b className={delta > 0 ? 'up' : 'down'}> {delta > 0 ? '+' : '−'}{Math.abs(delta)}</b>}</span>
         {finished && <span>{t('Сложность')} <b>{puzzle.rating}</b></span>}
@@ -167,5 +173,24 @@ export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следу�
         {finished && <a href={`https://lichess.org/training/${puzzle.id}`} target="_blank" rel="noreferrer">{t('Задача на Lichess')}</a>}
       </p>
     </Workspace>
+  )
+}
+
+/** Почему ход не подошёл: его качество и ответ соперника. Лучший ход не называем. */
+function WhyWrong({ move }: { move: Move }) {
+  const [result, setResult] = useState<{ quality: Quality; reply?: Move } | null>(null)
+  useEffect(() => {
+    let live = true
+    judgeMove(move).then((r) => live && setResult({ quality: r.quality, reply: r.reply[0] }), () => {})
+    return () => {
+      live = false
+    }
+  }, [move])
+  if (!result) return null
+  return (
+    <div className="move-note">
+      <p className="move-note-head"><Badge quality={result.quality} silent /><b>{QUALITY[result.quality].name}</b><span><San move={move} /></span></p>
+      {result.reply && <p>{t('Лучший ответ:')} <b><San move={result.reply} /></b>. {nb(describe(result.reply))}</p>}
+    </div>
   )
 }

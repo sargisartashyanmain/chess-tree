@@ -6,6 +6,7 @@ import Screen from './Screen'
 import { boardKey } from './drawing'
 import type { Game } from './game'
 import { t } from './i18n'
+import type { Quality } from './quality'
 
 interface Props {
   game: Game
@@ -19,12 +20,16 @@ interface Props {
   onMove: (move: Move) => boolean | void
   arrow?: Move | null
   wrong?: ReadonlySet<string>
+  /** Качество сыгранных ходов. */
+  qualityOf?: (move: Move) => Quality | undefined
+  /** Значок на доске. */
+  mark?: { square: string; quality: Quality }
   controls: ReactNode
   children: ReactNode
 }
 
 /** Экран задачи или окончания: доска, задание и дерево сыгранных и возможных ходов. */
-export default function Workspace({ game, title, back, side, active, fan, onMove, arrow, wrong, controls, children }: Props) {
+export default function Workspace({ game, title, back, side, active, fan, onMove, arrow, wrong, qualityOf, mark, controls, children }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
   const [hover, setHover] = useState<Move[] | null>(null)
   const last = game.nodes[game.current].trail.at(-1)
@@ -44,6 +49,7 @@ export default function Workspace({ game, title, back, side, active, fan, onMove
           onSelect={setSelected}
           onMove={onMove}
           arrows={arrows}
+          mark={mark}
         />
       }
       drawId={boardKey(last?.after ?? game.fen)}
@@ -56,6 +62,7 @@ export default function Workspace({ game, title, back, side, active, fan, onMove
           browse={false}
           selected={selected}
           wrong={wrong}
+          qualityOf={qualityOf}
           rootLabel={t('Позиция')}
           onPlay={(trail) => onMove(trail.at(-1)!)}
           onHover={setHover}

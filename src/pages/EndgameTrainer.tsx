@@ -8,6 +8,7 @@ import { recordEndgame } from '../progress'
 import { nb } from '../text'
 import { t } from '../i18n'
 import { useSound } from '../sound'
+import { useOwnMove } from '../OwnMove'
 
 const GOALS = { mate: t('Поставьте мат'), promote: t('Проведите пешку в ферзи'), draw: t('Удержите ничью') }
 /** Столько ходов нужно продержаться, если соперник не соглашается на ничью. */
@@ -78,6 +79,8 @@ export default function EndgameTrainer({ endgame: e, next }: { endgame: Endgame;
   }, [result?.ok])
   useSound(result ? (result.ok ? 'win' : 'loss') : null)
 
+  const rating = useOwnMove(trail, e.side, trail.at(-1)?.after ?? e.fen, yours && !result)
+
   function undo() {
     // Назад к своему предыдущему ходу: снимаем ответ соперника и свой ход.
     let n = trail.length - 1
@@ -104,6 +107,8 @@ export default function EndgameTrainer({ endgame: e, next }: { endgame: Endgame;
       side={e.side}
       active={yours && !result}
       fan={!result && yours}
+      mark={rating.mark}
+      qualityOf={rating.qualityOf}
       onMove={(m) => {
         setScore(null)
         setGame((g) => playTrail(g, [...trail, m]))
@@ -121,6 +126,7 @@ export default function EndgameTrainer({ endgame: e, next }: { endgame: Endgame;
         <strong>{head}</strong>
         <p>{nb(note)}</p>
       </div>
+      {rating.note}
       <p className="muted">{nb(t(e.tip))}</p>
       <p className="meta"><a href={`#/endgame/${e.id}`}>{t('Открыть урок')}</a></p>
     </Workspace>

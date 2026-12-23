@@ -1,16 +1,10 @@
 import type { Move } from 'chess.js'
 import { Chess } from 'chess.js'
-import { bestMove } from './engine'
+import { topMoves } from './engine'
 import { LESSONS, fork, openingMoves, type Chapter, type Lesson } from './lessons'
+import { classify, dropOf, isWeak, winning, type Quality } from './quality'
 import { pathOf } from './repertoire'
 import type { Repertoire, Side } from './state'
-
-const cap = (cp: number) => Math.max(-1000, Math.min(1000, cp))
-/** Шансы на победу в процентах при такой оценке. Формула и пороги ошибок — как на Lichess. */
-export const winning = (cp: number) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cap(cp))) - 1)
-
-export type Quality = 'good' | 'inaccuracy' | 'mistake' | 'blunder'
-export const qualityOf = (drop: number): Quality => (drop < 5 ? 'good' : drop < 10 ? 'inaccuracy' : drop < 15 ? 'mistake' : 'blunder')
 
 export interface Judged {
   /** Шансы белых после хода, в процентах. */
@@ -18,7 +12,7 @@ export interface Judged {
   /** Сколько процентов шансов потерял тот, кто ходил. */
   drop: number
   quality: Quality
-  /** Лучший ход, если сыгран другой. */
+  /** Лучший ход, если сыгран слабый. */
   better: Move | null
 }
 
@@ -31,21 +25,27 @@ function overScore(fen: string): number | null {
 export async function judge(moves: Move[], ms: number, onStep: (done: Judged[]) => void, stop: () => boolean) {
   const look = async (fen: string) => {
     const over = overScore(fen)
-    return over === null ? bestMove(fen, [], ms) : { score: over, uci: '' }
+    return over === null ? topMoves(fen, 2, ms) : [{ score: over, uci: '' }]
   }
   const out: Judged[] = []
   let before = await look(moves[0].before)
-  for (const move of moves) {
+  for (const [i, move] of moves.entries()) {
     if (stop()) return
     const after = await look(move.after)
-    const mine = winning(-after.score)
-    const drop = before.uci === move.lan ? 0 : Math.max(0, winning(before.score) - mine)
-    const quality = qualityOf(drop)
+    const facts = {
+      move,
+      previous: moves[i - 1],
+      best: winning(before[0].score),
+      second: before[1] ? winning(before[1].score) : null,
+      mine: winning(-after[0].score),
+      top: before[0].uci === move.lan,
+    }
+    const quality = classify(facts)
     out.push({
-      white: move.color === 'w' ? mine : 100 - mine,
-      drop,
+      white: move.color === 'w' ? facts.mine : 100 - facts.mine,
+      drop: dropOf(facts),
       quality,
-      better: quality !== 'good' && before.uci ? new Chess(move.before).move(before.uci) : null,
+      better: isWeak(quality) && before[0].uci ? new Chess(move.before).move(before[0].uci) : null,
     })
     before = after
     onStep([...out])

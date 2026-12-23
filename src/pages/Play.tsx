@@ -12,6 +12,7 @@ import { getProgress, recordGame, useProgress } from '../progress'
 import { pathMoves, pathOf } from '../repertoire'
 import type { Outcome, Side } from '../state'
 import { nb } from '../text'
+import { useOwnMove } from '../OwnMove'
 import { useSound } from '../sound'
 
 const NAMES = [
@@ -176,6 +177,8 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
   }, [!end])
   useSound(end?.result ?? null)
 
+  const rating = useOwnMove(trail, side, trail.at(-1)?.after ?? game.fen, yours && !end, book)
+
   if (review) return <GameReview moves={trail} side={side} title={t('Разбор партии')} onBack={() => setReview(false)} backName={t('К партии')} />
 
   const own = trail.slice(book).some((m) => m.color === side)
@@ -197,6 +200,8 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
       side={side}
       active={yours && !end}
       fan={false}
+      mark={rating.mark}
+      qualityOf={rating.qualityOf}
       onMove={(m) => setGame((g) => playTrail(g, [...trail, m]))}
       controls={
         end ? (
@@ -217,6 +222,7 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
         <strong>{head}</strong>
         <p>{nb(end ? end.text : error ? t('Не удалось загрузить движок. Проверьте соединение и повторите.') : side === 'w' ? t('Вы играете белыми.') : t('Вы играете чёрными.'))}</p>
       </div>
+      {rating.note}
       <p className="meta">
         <span>{t('Уровень')} <b>{level}</b></span>
         {opening && <a href={`#/gambits/${opening}`}>{t('Открыть урок')}</a>}

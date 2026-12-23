@@ -1,9 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { Move } from 'chess.js'
 import { Chessboard, defaultPieces } from 'react-chessboard'
+import Badge from './Badge'
 import DrawLayer from './DrawLayer'
 import { boardKey } from './drawing'
 import { pieceName } from './San'
+import type { Quality } from './quality'
 import { useMoveSound } from './sound'
 import { movesFor } from './tree'
 import { t } from './i18n'
@@ -22,10 +24,15 @@ interface Props {
   onSelect: (square: string | null) => void
   /** Возвращает false, если ход не принят и фигура должна вернуться. */
   onMove: (move: Move) => boolean | void
+  /** Вторая стрелка — ответ соперника, она другого цвета. */
   arrows?: Pick<Move, 'from' | 'to'>[]
+  /** Значок на поле, куда пришла фигура. */
+  mark?: { square: string; quality: Quality }
+  /** Качество возможных ходов: показываем для выбранной фигуры. */
+  qualityOf?: (move: Move) => Quality | undefined
 }
 
-export default function Board({ fen, lastMove, flipped, active = true, selected, onSelect, onMove, arrows = [] }: Props) {
+export default function Board({ fen, lastMove, flipped, active = true, selected, onSelect, onMove, arrows = [], mark, qualityOf }: Props) {
   const [promotion, setPromotion] = useState<Move[] | null>(null)
   const placed = useMoveSound(fen, lastMove)
   const legal = active ? movesFor(fen) : []
@@ -63,6 +70,14 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
       squareStyles[m.to] = { ...squareStyles[m.to], backgroundImage: m.captured ? RING : DOT }
   }
 
+  const marks = new Map<string, Quality>()
+  if (mark && !selected) marks.set(mark.square, mark.quality)
+  if (selected)
+    for (const m of legal.filter((m) => m.from === selected)) {
+      const quality = qualityOf?.(m)
+      if (quality) marks.set(m.to, quality)
+    }
+
   return (
     <div className="board">
       <Chessboard
@@ -71,7 +86,7 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
           position: fen,
           boardOrientation: flipped ? 'black' : 'white',
           squareStyles,
-          arrows: arrows.map((m) => ({ startSquare: m.from, endSquare: m.to, color: '#1f6b4c' })),
+          arrows: arrows.map((m, i) => ({ startSquare: m.from, endSquare: m.to, color: i ? '#a8432f' : '#1f6b4c' })),
           allowDrawingArrows: false,
           animationDurationInMs: 220,
           lightSquareStyle: { backgroundColor: '#ecd9b4' },
@@ -92,6 +107,10 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
           },
         }}
       />
+      {[...marks].map(([square, quality]) => {
+        const [x, y] = [square.charCodeAt(0) - 97, 8 - Number(square[1])]
+        return <span key={square} className="board-mark" style={{ left: `${(flipped ? 7 - x : x) * 12.5}%`, top: `${(flipped ? 7 - y : y) * 12.5}%` }}><Badge quality={quality} /></span>
+      })}
       <DrawLayer id={boardKey(fen)} flipped={!!flipped} />
       {promotion && (
         <div className="promotion" role="dialog" aria-label={t('Превращение пешки')}>

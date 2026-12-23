@@ -541,9 +541,6 @@ textarea { display: block; width: 100%; resize: vertical; }
 .game-moves button { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 8px; font-weight: 600; }
 .game-moves button:hover { background: var(--cloth-3); }
 .game-moves button[aria-current] { background: var(--beech); color: var(--ink); }
-.game-moves em { font-style: normal; color: var(--muted); }
-.game-moves .mistake, .game-moves .blunder { color: var(--bad); }
-.game-moves [aria-current] em { color: inherit; }
 .left-theory { display: grid; gap: 6px; }
 
 /* Свой репертуар */
@@ -564,4 +561,47 @@ textarea { display: block; width: 100%; resize: vertical; }
   .game-moves { overflow: visible; }
   .play-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .play-grid > .diagram { width: min(100%, 300px); }
+}
+
+/* Качество хода */
+.badge { flex: none; display: block; width: 18px; height: 18px; fill: #5f8f4e; }
+.badge .fill { fill: #fff; }
+.badge .line { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.badge.is-brilliant { fill: #14a39a; }
+.badge.is-great { fill: #4a86b8; }
+.badge.is-best, .badge.is-excellent { fill: #6f9f2a; }
+.badge.is-good { fill: #6c9478; }
+.badge.is-book { fill: #a1764f; }
+.badge.is-inaccuracy { fill: #cf9410; }
+.badge.is-mistake { fill: #dd7413; }
+.badge.is-miss { fill: #ea5b4c; }
+.badge.is-blunder { fill: #c81f2b; }
+.move .badge { margin-left: 6px; }
+.chip { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.chip:has(.badge) { padding: 0 9px 0 6px; }
+.board-mark { position: absolute; z-index: 5; width: 12.5%; height: 12.5%; pointer-events: none; }
+.board-mark .badge { position: absolute; top: 2%; right: 2%; width: 40%; height: 40%; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); }
+.move-note { display: grid; gap: 6px; }
+.move-note-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 1.125rem; }
+.move-note-head .badge { width: 24px; height: 24px; }
+.move-note-head > span { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.move-note-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
+.switch input { width: 20px; height: 20px; margin: 0; accent-color: var(--beech); }
+.note-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 24px; }
+.legend-marks { padding-top: 4px; }
+.legend-marks[open] { flex: 1 1 100%; }
+.legend-marks summary { width: fit-content; color: var(--muted); cursor: pointer; }
+.legend-marks summary:hover { color: var(--text); }
+.legend-marks dl { display: grid; gap: 8px; margin: 12px 0 0; }
+.legend-marks dl div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; }
+.legend-marks dt { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.legend-marks dd { margin: 0; color: var(--muted); }
+.tally { width: 100%; max-width: 420px; margin-top: 8px; border-collapse: collapse; }
+.tally th, .tally td { padding: 4px 0; font-weight: 450; text-align: right; font-variant-numeric: tabular-nums; }
+.tally thead th { color: var(--muted); font-size: 0.9375rem; }
+.tally tbody th { display: flex; align-items: center; gap: 8px; text-align: left; }
+@media (min-width: 901px) {
+  /* Высота постоянная: иначе дерево прыгает под указателем, когда меняется пояснение. */
+  .note-space { height: 10.5rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--seam) transparent; }
 }
