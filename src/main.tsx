@@ -5,6 +5,7 @@ import '@fontsource-variable/podkova'
 import './styles.css'
 import { loadLanguage } from './i18n'
 import { startOffline } from './install'
+import { startSound } from './sound'
 
 // Сначала словарь, потом сайт: уроки собираются сразу на нужном языке.
 await loadLanguage()
@@ -16,3 +17,4 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 startOffline()
+startSound()

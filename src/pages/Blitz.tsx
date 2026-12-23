@@ -7,6 +7,7 @@ import { t } from '../i18n'
 import { getProgress, recordBlitz, useProgress } from '../progress'
 import { PUZZLES, puzzleMoves, type Puzzle } from '../puzzles'
 import { nb, plural } from '../text'
+import { playSound, useSound } from '../sound'
 
 const SECONDS = 180
 const LIVES = 3
@@ -43,7 +44,9 @@ export default function Blitz() {
   function finish(solved: number, missed: Puzzle[]) {
     if (over.current) return
     over.current = true
-    setResult({ solved, missed, best: recordBlitz(solved) })
+    const best = recordBlitz(solved)
+    playSound(best ? 'win' : 'draw')
+    setResult({ solved, missed, best })
     setRun(null)
   }
   function answer(ok: boolean) {
@@ -117,6 +120,11 @@ function Round({ run, left, onAnswer, onStop }: { run: Run; left: number; onAnsw
     const timer = setTimeout(() => setGame((g) => playTrail(g, moves.slice(0, step + 1))), 280)
     return () => clearTimeout(timer)
   }, [step, yours, state])
+
+  useSound(state === 'good' ? 'right' : state === 'bad' ? 'wrong' : null)
+  useEffect(() => {
+    if (left > 0 && left <= 10) playSound('tick')
+  }, [left])
 
   function onMove(move: Move) {
     const mate = move.san.endsWith('#')

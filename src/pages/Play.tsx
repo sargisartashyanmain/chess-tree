@@ -12,6 +12,7 @@ import { getProgress, recordGame, useProgress } from '../progress'
 import { pathMoves, pathOf } from '../repertoire'
 import type { Outcome, Side } from '../state'
 import { nb } from '../text'
+import { useSound } from '../sound'
 
 const NAMES = [
   t('Новичок: часто отдаёт фигуры'),
@@ -173,6 +174,7 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
     setCounted(true)
     recordGame(level, end.result)
   }, [!end])
+  useSound(end?.result ?? null)
 
   if (review) return <GameReview moves={trail} side={side} title={t('Разбор партии')} onBack={() => setReview(false)} backName={t('К партии')} />
 

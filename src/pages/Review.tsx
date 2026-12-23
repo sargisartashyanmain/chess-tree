@@ -12,6 +12,7 @@ import { addDays, dayKey, fromDay } from '../schedule'
 import { nb, plural } from '../text'
 import { moveNumber, pathKey } from '../tree'
 import { Solver } from './PuzzleTrainer'
+import { playSound, useSound } from '../sound'
 
 /** Столько повторений в одном подходе. */
 const SESSION = 10
@@ -128,6 +129,7 @@ export function RecallBoard({ recall, title = recall.title, back, onSource, next
   useEffect(() => {
     if (finished) recordReview(recall.key, !failed)
   }, [finished])
+  useSound(finished && !failed ? 'right' : null)
 
   function onMove(move: Move) {
     if (move.lan === moves[step].lan) {
@@ -142,6 +144,7 @@ export function RecallBoard({ recall, title = recall.title, back, onSource, next
       setOther(null)
       setFailed(true)
       setHint(true)
+      playSound('wrong')
     }
     return false
   }

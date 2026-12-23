@@ -264,6 +264,19 @@ h1, h2 { font-family: var(--serif); font-weight: 650; line-height: 1.1; text-wra
 .top-tools .top-rating { margin: 0; }
 select { height: 40px; padding: 0 10px; font: inherit; font-weight: 500; color: var(--text); background: var(--cloth-3); border: 0; border-radius: 8px; cursor: pointer; }
 
+.sound { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 8px; cursor: pointer; }
+.sound:hover { color: var(--text); background: var(--cloth-3); }
+
+@media (min-width: 901px) and (max-width: 1200px) {
+  .top-tools { gap: 6px; }
+  .top nav { gap: 2px; }
+  .top nav a { padding: 0 7px; }
+}
+@media (max-width: 360px) {
+  .top .top-tools { gap: 4px; }
+  .top-tools select { width: 92px; }
+}
+
 /* Карта дебюта */
 .map-page { display: flex; flex-direction: column; height: calc(100dvh - var(--top)); position: relative; }
 .map-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 8px 32px 16px; }
@@ -357,9 +370,8 @@ progress::-moz-progress-bar { background: var(--good); }
 .result-list dd b { font-size: 1.25rem; font-weight: 650; }
 .result-list dd p { margin: 2px 0 12px; color: var(--muted); }
 
-@media (max-width: 1160px) {
-  .top nav a { padding: 0 9px; }
-  .top { gap: 16px; }
+@media (max-width: 1200px) {
+  .top { gap: 14px; }
 }
 @media (max-width: 900px) {
   .top nav .only-wide { display: none; }

@@ -7,6 +7,7 @@ import { goToTrail, newGame, playTrail } from '../game'
 import { recordEndgame } from '../progress'
 import { nb } from '../text'
 import { t } from '../i18n'
+import { useSound } from '../sound'
 
 const GOALS = { mate: t('Поставьте мат'), promote: t('Проведите пешку в ферзи'), draw: t('Удержите ничью') }
 /** Столько ходов нужно продержаться, если соперник не соглашается на ничью. */
@@ -75,6 +76,7 @@ export default function EndgameTrainer({ endgame: e, next }: { endgame: Endgame;
   useEffect(() => {
     if (result?.ok) recordEndgame(e.id)
   }, [result?.ok])
+  useSound(result ? (result.ok ? 'win' : 'loss') : null)
 
   function undo() {
     // Назад к своему предыдущему ходу: снимаем ответ соперника и свой ход.

@@ -16,6 +16,7 @@ Un entrenador de ajedrez que funciona por completo en el navegador, sin registro
 - **Resultados**: gráfica de puntuación, temas débiles y traslado del progreso en un archivo.
 - **Funciona sin internet** y se instala en el móvil como una aplicación.
 - **Dibujo en el tablero**: con el botón derecho o con el lápiz en pantallas táctiles.
+- **Sonidos** de jugadas, capturas, jaques y respuestas, con un botón para desactivarlos.
 - **Idiomas**: ruso, inglés y español.
 
 ## Desarrollo

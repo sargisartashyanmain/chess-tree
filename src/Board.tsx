@@ -4,6 +4,7 @@ import { Chessboard, defaultPieces } from 'react-chessboard'
 import DrawLayer from './DrawLayer'
 import { boardKey } from './drawing'
 import { pieceName } from './San'
+import { useMoveSound } from './sound'
 import { movesFor } from './tree'
 import { t } from './i18n'
 
@@ -26,6 +27,7 @@ interface Props {
 
 export default function Board({ fen, lastMove, flipped, active = true, selected, onSelect, onMove, arrows = [] }: Props) {
   const [promotion, setPromotion] = useState<Move[] | null>(null)
+  const placed = useMoveSound(fen, lastMove)
   const legal = active ? movesFor(fen) : []
 
   function close() {
@@ -79,8 +81,11 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
           dropSquareStyle: { boxShadow: 'inset 0 0 0 4px #d6cd4a' },
           canDragPiece: ({ square }) => legal.some((m) => m.from === square),
           onPieceDrag: ({ square }) => onSelect(square),
-          onPieceDrop: ({ sourceSquare, targetSquare }) =>
-            targetSquare !== null && targetSquare !== sourceSquare && tryMove(sourceSquare, targetSquare).accepted,
+          onPieceDrop: ({ sourceSquare, targetSquare }) => {
+            const { accepted } = targetSquare !== null && targetSquare !== sourceSquare ? tryMove(sourceSquare, targetSquare) : { accepted: false }
+            if (accepted) placed()
+            return accepted
+          },
           onSquareClick: ({ square }) => {
             if (selected && tryMove(selected, square).found) return
             onSelect(square !== selected && legal.some((m) => m.from === square) ? square : null)

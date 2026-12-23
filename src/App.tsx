@@ -21,6 +21,7 @@ import { EndgameList, GambitList, MiddlegameList } from './pages/lists'
 import { getProgress, useProgress } from './progress'
 import { PUZZLES, byTheme, puzzleById } from './puzzles'
 import { useRoute } from './router'
+import { playSound, setSound, soundOn } from './sound'
 import { weakPool } from './themeStats'
 
 const NAV = [
@@ -69,6 +70,17 @@ const TITLES: Record<string, string> = {
   repertoire: t('Мой репертуар'), board: t('Свободная доска'), mistakes: t('Ошибки'),
 }
 
+function SoundButton() {
+  const [on, setOn] = useState(soundOn)
+  const name = t(on ? 'Выключить звук' : 'Включить звук')
+  function toggle() {
+    setSound(!on)
+    setOn(!on)
+    playSound('move')
+  }
+  return <button className="sound" title={name} aria-label={name} onClick={toggle}><Icon name={on ? 'sound' : 'mute'} /></button>
+}
+
 export default function App() {
   const route = useRoute()
   const { rating } = useProgress()
@@ -94,6 +106,7 @@ export default function App() {
         </nav>
         <div className="top-tools">
           <a className="top-rating" href="#/stats" title={t('Мои результаты')}>{t('Рейтинг')} <b>{rating}</b></a>
+          <SoundButton />
           <select aria-label={t('Язык')} value={lang} onChange={(e) => setLanguage(e.target.value as Lang)}>
             {Object.entries(LANGS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
           </select>

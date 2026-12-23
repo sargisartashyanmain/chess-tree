@@ -9,6 +9,7 @@ import { PUZZLES, puzzleMoves, type Puzzle } from '../puzzles'
 import { TEST_LENGTH, estimate, nextTestPuzzle, weakest, type Answer, type Phase } from '../rating'
 import { href } from '../router'
 import { nb } from '../text'
+import { useSound } from '../sound'
 
 const SECTION: Record<Phase, 'gambits' | 'middlegame' | 'endgame'> = { opening: 'gambits', middlegame: 'middlegame', endgame: 'endgame' }
 
@@ -95,6 +96,8 @@ function Question({ puzzle, answers, onAnswer }: { puzzle: Puzzle; answers: Answ
     const timer = setTimeout(() => onAnswer(result), 1100)
     return () => clearTimeout(timer)
   }, [result])
+
+  useSound(result === null ? null : result ? 'right' : 'wrong')
 
   function onMove(move: Move) {
     const mate = move.san.endsWith('#')

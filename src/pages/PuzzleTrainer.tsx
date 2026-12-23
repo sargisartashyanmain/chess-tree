@@ -7,6 +7,7 @@ import { pickPuzzle, puzzleMoves, type Puzzle } from '../puzzles'
 import { nb } from '../text'
 import { pathKey } from '../tree'
 import { t } from '../i18n'
+import { playSound, useSound } from '../sound'
 
 interface Props {
   title: string
@@ -88,6 +89,8 @@ export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следу�
     return () => clearTimeout(timer)
   }, [step, yours, showing, finished, moves])
 
+  useSound(finished && !failed ? 'right' : null)
+
   /** Первая ошибка или подсказка сразу засчитывает неудачу. */
   function fail() {
     if (failed) return
@@ -101,6 +104,7 @@ export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следу�
     if (move.lan !== moves[step].lan && !mate) {
       setWrong((w) => new Set(w).add(pathKey(game.current, move)))
       setLastWrong(true)
+      playSound('wrong')
       fail()
       return false
     }
