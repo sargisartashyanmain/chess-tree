@@ -1,5 +1,6 @@
 import type { Move } from 'chess.js'
-import MoveNote, { RatingsSwitch } from './MoveNote'
+import MoveNote from './MoveNote'
+import { RatingsToggle } from './RatingsToggle'
 import { t } from './i18n'
 import { useRatings, useRatingsOn, type Position } from './ratings'
 import type { Side } from './state'
@@ -24,7 +25,7 @@ export function useOwnMove(trail: Move[], side: Side, fen: string, thinking: boo
     note: (
       <>
         {own && rated && <MoveNote move={own} rated={rated} best={ratings.at(own.before)?.best} />}
-        <RatingsSwitch label={t('Оценивать мои ходы')} />
+        <RatingsToggle label={t('Оценивать мои ходы')} />
       </>
     ),
   }

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { catchUp, cleanMatch, flag, newMatch, play, rematch, ticking, turnOf, type Match } from './match'
+import { scoreOf, catchUp, cleanMatch, flag, newMatch, play, rematch, ticking, turnOf, type Match } from './match'
 
 const TIME = { base: 60_000, inc: 2000 }
 const after = (m: Match, ...moves: string[]) => moves.reduce((x, lan) => play(x, lan)!, m)
@@ -46,4 +46,17 @@ test('после обрыва хозяин принимает только од�
   // Себе победу гость приписать не может.
   expect(catchUp(host, { ...host, result: { winner: 'b', reason: 'resign' } }).result).toBeNull()
   expect(catchUp(host, null)).toBe(host)
+})
+
+test('партия с дебюта: часы ждут по ходу от каждого, реванш повторяет дебют и ведёт счёт', () => {
+  const m = newMatch('w', TIME, 1, ['e2e4', 'c7c5'])
+  expect(ticking(m)).toBe(false)
+  expect(ticking(after(m, 'g1f3', 'd7d6'))).toBe(true)
+  expect(cleanMatch(JSON.parse(JSON.stringify(m)))).toEqual(m)
+  const lost = { ...m, result: { winner: 'b' as const, reason: 'resign' as const } }
+  expect(scoreOf(lost)).toEqual({ host: 0, guest: 1 })
+  const second = rematch(lost)
+  expect(second).toMatchObject({ hostSide: 'b', moves: ['e2e4', 'c7c5'], start: 2, score: { host: 0, guest: 1 } })
+  expect(scoreOf({ ...second, result: { winner: null, reason: 'agreed' } })).toEqual({ host: 0.5, guest: 1.5 })
+  expect(cleanMatch({ ...m, start: 7, score: 'x' })).toMatchObject({ start: 0, score: { host: 0, guest: 0 } })
 })

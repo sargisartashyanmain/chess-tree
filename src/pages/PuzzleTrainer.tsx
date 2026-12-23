@@ -12,7 +12,8 @@ import Badge from '../Badge'
 import { San } from '../San'
 import { describe } from '../describe'
 import { judgeMove } from '../judgeMove'
-import { QUALITY, type Quality } from '../quality'
+import { why } from '../why'
+import { QUALITY, isWeak, type Quality } from '../quality'
 
 interface Props {
   title: string
@@ -177,11 +178,11 @@ export function Solver({ title, puzzle, back, lesson, nextLabel = t('Следу�
 }
 
 /** Почему ход не подошёл: его качество и ответ соперника. Лучший ход не называем. */
-function WhyWrong({ move }: { move: Move }) {
-  const [result, setResult] = useState<{ quality: Quality; reply?: Move } | null>(null)
+export function WhyWrong({ move }: { move: Move }) {
+  const [result, setResult] = useState<{ quality: Quality; reply?: Move; lost: boolean } | null>(null)
   useEffect(() => {
     let live = true
-    judgeMove(move).then((r) => live && setResult({ quality: r.quality, reply: r.reply[0] }), () => {})
+    judgeMove(move).then((r) => live && setResult({ quality: r.quality, reply: r.reply[0], lost: r.score <= -100_000 }), () => {})
     return () => {
       live = false
     }
@@ -190,6 +191,7 @@ function WhyWrong({ move }: { move: Move }) {
   return (
     <div className="move-note">
       <p className="move-note-head"><Badge quality={result.quality} silent /><b>{QUALITY[result.quality].name}</b><span><San move={move} /></span></p>
+      {isWeak(result.quality) && <p className="why">{nb(why(move, result.reply ?? null, null, result.lost).punish)}</p>}
       {result.reply && <p>{t('Лучший ответ:')} <b><San move={result.reply} /></b>. {nb(describe(result.reply))}</p>}
     </div>
   )

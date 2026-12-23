@@ -11,20 +11,31 @@ export interface Match {
   time: Time | null
   /** Ходы вида e2e4. */
   moves: string[]
+  /** Сколько первых ходов сделала доска: партия начинается с дебюта. */
+  start: number
+  /** Очки хозяина и гостя за прошлые партии. */
+  score: { host: number; guest: number }
   /** Сколько миллисекунд осталось к началу текущего хода. */
   left: Record<Side, number>
   result: { winner: Side | null; reason: Reason } | null
 }
 
 export const other = (side: Side): Side => (side === 'w' ? 'b' : 'w')
-export const newMatch = (hostSide: Side, time: Time | null, round = 1): Match => ({
-  round, hostSide, time, moves: [], left: { w: time?.base ?? 0, b: time?.base ?? 0 }, result: null,
+export const newMatch = (hostSide: Side, time: Time | null, round = 1, opening: string[] = [], score = { host: 0, guest: 0 }): Match => ({
+  round, hostSide, time, moves: opening, start: opening.length, score, left: { w: time?.base ?? 0, b: time?.base ?? 0 }, result: null,
 })
-/** Реванш: цвета меняются. */
-export const rematch = (m: Match) => newMatch(other(m.hostSide), m.time, m.round + 1)
+/** Счёт вместе с этой партией. */
+export function scoreOf(m: Match): Match['score'] {
+  if (!m.result) return m.score
+  const { winner } = m.result
+  const host = winner === null ? 0.5 : winner === m.hostSide ? 1 : 0
+  return { host: m.score.host + host, guest: m.score.guest + 1 - host }
+}
+/** Реванш: цвета меняются, дебют и счёт остаются. */
+export const rematch = (m: Match) => newMatch(other(m.hostSide), m.time, m.round + 1, m.moves.slice(0, m.start), scoreOf(m))
 export const turnOf = (m: Match): Side => (m.moves.length % 2 ? 'b' : 'w')
 /** Часы идут после первого хода каждой стороны. */
-export const ticking = (m: Match) => Boolean(m.time) && !m.result && m.moves.length >= 2
+export const ticking = (m: Match) => Boolean(m.time) && !m.result && m.moves.length >= m.start + 2
 
 export function replay(moves: string[]): Chess | null {
   const chess = new Chess()
@@ -70,7 +81,9 @@ export function cleanMatch(x: unknown): Match | null {
   if (time !== null && !(isObject(time) && isNumber(time.base, DAY) && isNumber(time.inc, DAY))) return null
   if (!isObject(left) || !isNumber(left.w, DAY) || !isNumber(left.b, DAY)) return null
   if (!Array.isArray(moves) || moves.length > 1200 || !moves.every((m) => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))) return null
-  let m = newMatch(x.hostSide, time && { base: Number((time as Raw).base), inc: Number((time as Raw).inc) }, x.round)
+  const start = isNumber(x.start, moves.length) && Number.isInteger(x.start) ? x.start : 0
+  const score = isObject(x.score) && isNumber(x.score.host, 10_000) && isNumber(x.score.guest, 10_000) ? { host: x.score.host, guest: x.score.guest } : undefined
+  let m: Match = { ...newMatch(x.hostSide, time && { base: Number((time as Raw).base), inc: Number((time as Raw).inc) }, x.round, [], score), start }
   for (const move of moves as string[]) {
     const next = m.moves.length < moves.length - 1 ? { ...m, moves: [...m.moves, move] } : play(m, move)
     if (!next) return null

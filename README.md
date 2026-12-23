@@ -9,6 +9,12 @@ A chess trainer that runs entirely in the browser. No account, no server: progre
 - **Openings**: the Italian, Sicilian, French and Caro-Kann plus 9 gambits, with every move explained, the opponent’s replies and a map of all lines.
 - **Daily plan and spaced review**: lines you studied and puzzles you missed come back after 1, 3, 7, 16, 35 and 90 days, and you play them from memory.
 - **Game against the computer**: 7 levels, from the usual position or from any opening, with analysis afterwards.
+- **Opponents with character**: seven of them, each with favourite openings and a weak spot.
+- **Puzzles from your own mistakes**: after an analysis every serious mistake is explained in words and comes back for review.
+- **Board vision**: coordinates, checks and captures, blindfold play.
+- **Achievements** and a result card to share as a picture.
+- **Your look**: dark and light themes, five boards, three piece sets. Quick search with Ctrl+K.
+- **Keyboard and screen reader** support on the board.
 - **Play a friend by link**, with clocks, draw offers, rematches and analysis. The browsers connect directly through [PeerJS](https://peerjs.com) (MIT); the site has no server of its own.
 - **Analysis of your own games** from Lichess, Chess.com or a PGN: mistakes and the move where theory ended.
 - **Your own repertoire**: lines and notes, PGN import and export.
@@ -34,6 +40,7 @@ npm run dev
 | --- | --- |
 | `npm test` | checks the logic, lines, puzzles, rating test and translations |
 | `npm run build` | builds the site into `dist/`, ready for any static hosting |
+| `npm run e2e` | after a build, walks through the site in a real browser (needs Chrome) |
 | `node --experimental-strip-types scripts/check-theory.mjs` | checks the opening theory with the engine |
 | `node --experimental-strip-types scripts/check-content.mjs` | checks gambits and endgames with the engine and tablebases |
 | `node scripts/fetch-puzzles.mjs` | rebuilds the puzzle set |

@@ -1,29 +1,13 @@
-import { useEffect, useState } from 'react'
-import { ENDGAMES } from './data/endgames'
+import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
+import { startLook } from './look'
 import { LANGS, lang, setLanguage, t, type Lang } from './i18n'
-import { LESSONS } from './lessons'
-import Blitz from './pages/Blitz'
-import EndgameTrainer from './pages/EndgameTrainer'
-import Friend from './pages/Friend'
-import FreeBoard from './pages/FreeBoard'
-import Games from './pages/Games'
-import Home from './pages/Home'
-import LessonPage from './pages/LessonPage'
-import MapPage from './pages/MapPage'
-import Play from './pages/Play'
-import PuzzleTrainer from './pages/PuzzleTrainer'
-import RatingTest from './pages/RatingTest'
-import RepertoirePage from './pages/RepertoirePage'
-import ReviewPage from './pages/Review'
-import Roadmap from './pages/Roadmap'
-import Stats from './pages/Stats'
-import { EndgameList, GambitList, MiddlegameList } from './pages/lists'
-import { getProgress, useProgress } from './progress'
-import { PUZZLES, byTheme, puzzleById } from './puzzles'
+import { useProgress } from './progress'
+import Unlocked from './Unlocked'
 import { useRoute } from './router'
 import { playSound, setSound, soundOn } from './sound'
-import { weakPool } from './themeStats'
+
+startLook()
 
 const NAV = [
   ['roadmap', t('Путь')],
@@ -34,41 +18,47 @@ const NAV = [
   ['play', t('Играть')],
 ] as const
 
-function Page({ route: [section, id, sub] }: { route: string[] }) {
-  if (section === 'puzzles' && id === 'blitz') return <Blitz />
-  if (section === 'puzzles' && id === 'weak') return <WeakThemes />
-  if (section === 'puzzles') return <PuzzleTrainer title={t('Задачи')} pool={PUZZLES} back="#/" first={id ? puzzleById(id) : undefined} />
-  if (section === 'mistakes') return <PuzzleTrainer title={t('Ошибки')} pool={PUZZLES} back="#/" mistakes />
-  if (section === 'roadmap') return <Roadmap />
-  if (section === 'test') return <RatingTest />
-  if (section === 'review') return <ReviewPage lessonId={id} chapterId={sub} />
-  if (section === 'stats') return <Stats />
-  if (section === 'play') return <Play opening={id} />
-  if (section === 'friend') return <Friend code={id} />
-  if (section === 'games') return <Games />
-  if (section === 'repertoire') return <RepertoirePage side={id === 'b' ? 'b' : 'w'} />
-  if (section === 'board') return <FreeBoard />
-  if (section === 'gambits' || section === 'middlegame' || section === 'endgame') {
-    const lesson = LESSONS[id]
-    if (lesson?.section !== section) return section === 'gambits' ? <GambitList /> : section === 'middlegame' ? <MiddlegameList /> : <EndgameList />
-    if (sub === 'map' && section === 'gambits') return <MapPage lesson={lesson} />
-    if (sub !== 'practice') return <LessonPage lesson={lesson} chapterId={sub} />
-    if (lesson.tasks)
-      return <PuzzleTrainer title={t('{name}: задачи', { name: lesson.name })} pool={byTheme(lesson.tasks)} back={`#/${section}`} lesson={`#/${section}/${id}`} />
-    const i = ENDGAMES.findIndex((e) => e.id === id)
-    return <EndgameTrainer endgame={ENDGAMES[i]} next={ENDGAMES[i + 1]} />
-  }
-  return <Home />
+// Каждая страница загружается отдельно, когда её открывают.
+const Lessons = lazy(() => import('./pages/Routes'))
+const PAGES: Record<string, ReturnType<typeof lazy<(props: { route: string[] }) => ReactNode>>> = {
+  roadmap: lazy(() => import('./pages/Roadmap')),
+  test: lazy(() => import('./pages/RatingTest')),
+  review: lazy(() => import('./pages/Review')),
+  settings: lazy(() => import('./pages/Settings')),
+  own: lazy(() => import('./pages/OwnMistakes')),
+  vision: lazy(() => import('./pages/Vision')),
+  stats: lazy(() => import('./pages/Stats')),
+  play: lazy(() => import('./pages/Play')),
+  friend: lazy(() => import('./pages/Friend')),
+  games: lazy(() => import('./pages/Games')),
+  repertoire: lazy(() => import('./pages/RepertoirePage')),
+  board: lazy(() => import('./pages/FreeBoard')),
+  blitz: lazy(() => import('./pages/Blitz')),
+  gambits: Lessons, middlegame: Lessons, endgame: Lessons, puzzles: Lessons, mistakes: Lessons,
+  home: lazy(() => import('./pages/Home')),
 }
+const Search = lazy(() => import('./Search'))
+const pageOf = ([section, id]: string[]) => (section === 'puzzles' && id === 'blitz' ? PAGES.blitz : Object.hasOwn(PAGES, section ?? '') ? PAGES[section] : PAGES.home)
 
-/** Темы выбираем один раз: пока решают, набор не меняется. */
-function WeakThemes() {
-  const [pool] = useState(() => weakPool(getProgress()))
-  return <PuzzleTrainer title={t('Слабые темы')} pool={pool} back="#/stats" empty={t('Слабых тем пока не видно. Решите ещё несколько задач на разные темы.')} />
+/** Страница не загрузилась: пропал интернет или вышла новая версия сайта. */
+class Failure extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError = () => ({ failed: true })
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <main className="page empty">
+        <h1>{t('Страница не открылась')}</h1>
+        <p className="lead">{t('Проверьте интернет и попробуйте ещё раз. Прогресс сохранён.')}</p>
+        <button className="btn btn-main btn-big" onClick={() => location.reload()}>{t('Обновить страницу')}</button>
+      </main>
+    )
+  }
 }
 
 const TITLES: Record<string, string> = {
   test: t('Узнать свой рейтинг'), review: t('Повторение'), stats: t('Мои результаты'), games: t('Разбор своих партий'),
+  settings: t('Настройки'), own: t('Ошибки из своих партий'), vision: t('Зрение доски'),
   friend: t('Игра с другом'), repertoire: t('Мой репертуар'), board: t('Свободная доска'), mistakes: t('Ошибки'),
 }
 
@@ -80,13 +70,25 @@ function SoundButton() {
     setOn(!on)
     playSound('move')
   }
-  return <button className="sound" title={name} aria-label={name} onClick={toggle}><Icon name={on ? 'sound' : 'mute'} /></button>
+  return <button className="tool" title={name} aria-label={name} onClick={toggle}><Icon name={on ? 'sound' : 'mute'} /></button>
 }
 
 export default function App() {
   const route = useRoute()
   const { rating } = useProgress()
   const path = route.join('/')
+  const [searching, setSearching] = useState(false)
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      // e.code: сочетание работает в любой раскладке.
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.code !== 'KeyK') return
+      e.preventDefault()
+      setSearching((on) => !on)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const Page = pageOf(route)
 
   useEffect(() => {
     const name = route[2] === 'map' ? t('Карта дебюта') : NAV.find(([key]) => key === route[0])?.[1] ?? TITLES[route[0]]
@@ -108,13 +110,19 @@ export default function App() {
         </nav>
         <div className="top-tools">
           <a className="top-rating" href="#/stats" title={t('Мои результаты')}>{t('Рейтинг')} <b>{rating}</b></a>
+          <button className="tool" title={t('Поиск, Ctrl+K')} aria-label={t('Поиск')} aria-keyshortcuts="Control+K" onClick={() => setSearching(true)}><Icon name="search" /></button>
           <SoundButton />
-          <select aria-label={t('Язык')} value={lang} onChange={(e) => setLanguage(e.target.value as Lang)}>
+          <a className="tool" href="#/settings" title={t('Настройки')} aria-label={t('Настройки')}><Icon name="settings" /></a>
+          <select className="only-large" aria-label={t('Язык')} value={lang} onChange={(e) => setLanguage(e.target.value as Lang)}>
             {Object.entries(LANGS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
           </select>
         </div>
       </header>
-      <Page key={path} route={route} />
+      <Unlocked />
+      {searching && <Suspense fallback={null}><Search onClose={() => setSearching(false)} /></Suspense>}
+      <Failure key={path}>
+        <Suspense fallback={<main className="page loading" aria-busy="true" aria-label={t('Загрузка')} />}><Page route={route} /></Suspense>
+      </Failure>
     </>
   )
 }

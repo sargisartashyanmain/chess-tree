@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" style="background:#14281f">
+<html lang="ru" data-theme="dark" style="background:#14281f">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,6 +8,16 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/180.png" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><path fill='%23ecd9b4' d='M0 0h2v2H0z'/><path fill='%23ad7448' d='M1 0h1v1H1zM0 1h1v1H0z'/></svg>" />
+    <script>
+      // До первой отрисовки: светлая тема не должна мигать тёмным.
+      try {
+        var theme = (JSON.parse(localStorage.getItem('chess-look')) || {}).theme
+        if (theme === 'light' || (theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches)) {
+          document.documentElement.dataset.theme = 'light'
+          document.documentElement.style.background = '#eef3ec'
+        }
+      } catch (e) {}
+    </script>
     <title>Дерево ходов</title>
   </head>
   <body>

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess, type Move } from 'chess.js'
 import Board from '../Board'
-import MoveNote, { Legend, RatingsSwitch, playLine } from '../MoveNote'
+import MoveNote, { Legend, playLine } from '../MoveNote'
+import { RatingsToggle } from '../RatingsToggle'
 import MoveTree from '../MoveTree'
 import { Icon } from '../Icon'
 import Screen from '../Screen'
@@ -113,7 +114,7 @@ export default function FreeBoard() {
           )}
         </div>
       )}
-      <div className="note-tools"><RatingsSwitch label={t('Оценивать ходы')} />{on && <Legend />}</div>
+      <div className="note-tools"><RatingsToggle label={t('Оценивать ходы')} />{on && <Legend />}</div>
     </Screen>
   )
 }

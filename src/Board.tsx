@@ -1,11 +1,14 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as Key } from 'react'
 import type { Move } from 'chess.js'
-import { Chessboard, defaultPieces } from 'react-chessboard'
+import { Chessboard } from 'react-chessboard'
 import Badge from './Badge'
 import DrawLayer from './DrawLayer'
 import { boardKey } from './drawing'
-import { pieceName } from './San'
+import { BOARDS, MS, useLook } from './look'
+import { SETS } from './pieces'
+import { moveName, pieceName } from './San'
 import type { Quality } from './quality'
+import { pieceAt } from './vision'
 import { useMoveSound } from './sound'
 import { movesFor } from './tree'
 import { t } from './i18n'
@@ -25,14 +28,31 @@ interface Props {
   /** Возвращает false, если ход не принят и фигура должна вернуться. */
   onMove: (move: Move) => boolean | void
   /** Вторая стрелка — ответ соперника, она другого цвета. */
-  arrows?: Pick<Move, 'from' | 'to'>[]
+  arrows?: (Pick<Move, 'from' | 'to'> & { reply?: boolean })[]
   /** Значок на поле, куда пришла фигура. */
   mark?: { square: string; quality: Quality }
   /** Качество возможных ходов: показываем для выбранной фигуры. */
   qualityOf?: (move: Move) => Quality | undefined
+  /** Без букв и цифр: в упражнении на координаты они были бы подсказкой. */
+  bare?: boolean
+  /** Вместо ходов — просто выбор поля. */
+  onPick?: (square: string) => void
+  /** Подкрасить поля. */
+  tint?: Record<string, string>
 }
 
-export default function Board({ fen, lastMove, flipped, active = true, selected, onSelect, onMove, arrows = [], mark, qualityOf }: Props) {
+/** Что стоит на поле, для экранного диктора. */
+function squareName(fen: string, square: string, bare?: boolean) {
+  const piece = pieceAt(fen, square)
+  const name = piece ? `${piece[0] === 'w' ? t('белые') : t('чёрные')}, ${pieceName(piece[1])}` : t('пусто')
+  return bare ? t('поле') : `${square}, ${name}`
+}
+
+export default function Board({ fen, lastMove, flipped, active = true, selected, onSelect, onMove, arrows = [], mark, qualityOf, bare, onPick, tint }: Props) {
+  const look = useLook()
+  const pieces = SETS[look.pieces]
+  const [light, dark, onLight, onDark] = BOARDS[look.board].colors
+  const letters = { fontSize: look.coords === 'large' ? 18 : 12, fontWeight: look.coords === 'large' ? 700 : 600 }
   const [promotion, setPromotion] = useState<Move[] | null>(null)
   const placed = useMoveSound(fen, lastMove)
   const legal = active ? movesFor(fen) : []
@@ -59,6 +79,33 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
     return { found: options.length > 0, accepted: false }
   }
 
+  function press(square: string) {
+    if (onPick) return onPick(square)
+    if (selected && tryMove(selected, square).found) return
+    onSelect(square !== selected && legal.some((m) => m.from === square) ? square : null)
+  }
+
+  // Клавиатура: рамка ходит стрелками, Enter берёт и ставит фигуру. Включается, только если на доску пришли клавишей Tab.
+  const [cursor, setCursor] = useState<string | null>(null)
+  function onKeyDown(e: Key<HTMLDivElement>) {
+    if (!cursor || promotion || e.altKey || e.ctrlKey || e.metaKey) return
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]
+    if (step) {
+      const k = flipped ? -1 : 1
+      const x = Math.min(7, Math.max(0, cursor.charCodeAt(0) - 97 + step[0] * k))
+      const y = Math.min(8, Math.max(1, Number(cursor[1]) + step[1] * k))
+      setCursor(`${'abcdefgh'[x]}${y}`)
+    } else if (e.key === 'Enter' || e.key === ' ') press(cursor)
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  // Библиотека делает каждую фигуру отдельной остановкой Tab. Доска — одна остановка.
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => box.current!.querySelectorAll('[aria-roledescription="draggable"]').forEach((el) => {
+    for (const name of ['role', 'tabindex', 'aria-roledescription', 'aria-describedby', 'aria-disabled']) el.removeAttribute(name)
+  }))
+
   const squareStyles: Record<string, CSSProperties> = {}
   if (lastMove) {
     squareStyles[lastMove.from] = { backgroundColor: MARK }
@@ -70,6 +117,12 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
       squareStyles[m.to] = { ...squareStyles[m.to], backgroundImage: m.captured ? RING : DOT }
   }
 
+  for (const [square, color] of Object.entries(tint ?? {})) squareStyles[square] = { ...squareStyles[square], backgroundColor: color }
+
+  const place = (square: string) => {
+    const [x, y] = [square.charCodeAt(0) - 97, 8 - Number(square[1])]
+    return { left: `${(flipped ? 7 - x : x) * 12.5}%`, top: `${(flipped ? 7 - y : y) * 12.5}%` }
+  }
   const marks = new Map<string, Quality>()
   if (mark && !selected) marks.set(mark.square, mark.quality)
   if (selected)
@@ -79,20 +132,35 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
     }
 
   return (
-    <div className="board">
+    <div
+      ref={box}
+      className="board"
+      role="application"
+      aria-label={t('Доска. Стрелки двигают рамку, Enter выбирает поле.')}
+      tabIndex={0}
+      onFocus={(e) => e.target === e.currentTarget && e.currentTarget.matches(':focus-visible') && setCursor(cursor ?? (flipped ? 'e7' : 'e2'))}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setCursor(null)}
+      onPointerDown={() => setCursor(null)}
+      onKeyDown={onKeyDown}
+    >
+      <p className="sr-only" aria-live="polite">{lastMove && moveName(lastMove)}</p>
+      <p className="sr-only" aria-live="assertive">{cursor && `${squareName(fen, cursor, bare)}${cursor === selected ? `, ${t('выбрано')}` : selected && legal.some((m) => m.from === selected && m.to === cursor) ? `, ${t('можно пойти')}` : ''}`}</p>
       <Chessboard
         options={{
           id: 'board',
           position: fen,
           boardOrientation: flipped ? 'black' : 'white',
           squareStyles,
-          arrows: arrows.map((m, i) => ({ startSquare: m.from, endSquare: m.to, color: i ? '#a8432f' : '#1f6b4c' })),
+          arrows: arrows.map((m, i) => ({ startSquare: m.from, endSquare: m.to, color: i || m.reply ? '#a8432f' : '#1f6b4c' })),
           allowDrawingArrows: false,
-          animationDurationInMs: 220,
-          lightSquareStyle: { backgroundColor: '#ecd9b4' },
-          darkSquareStyle: { backgroundColor: '#ad7448' },
-          lightSquareNotationStyle: { color: '#7a4a28', fontSize: 12, fontWeight: 600 },
-          darkSquareNotationStyle: { color: '#fdf3df', fontSize: 12, fontWeight: 600 },
+          pieces,
+          animationDurationInMs: MS[look.speed],
+          showAnimations: look.speed !== 'off',
+          showNotation: look.coords !== 'off' && !bare,
+          lightSquareStyle: { backgroundColor: light },
+          darkSquareStyle: { backgroundColor: dark },
+          lightSquareNotationStyle: { color: onLight, ...letters },
+          darkSquareNotationStyle: { color: onDark, ...letters },
           dropSquareStyle: { boxShadow: 'inset 0 0 0 4px #d6cd4a' },
           canDragPiece: ({ square }) => legal.some((m) => m.from === square),
           onPieceDrag: ({ square }) => onSelect(square),
@@ -102,15 +170,14 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
             return accepted
           },
           onSquareClick: ({ square }) => {
-            if (selected && tryMove(selected, square).found) return
-            onSelect(square !== selected && legal.some((m) => m.from === square) ? square : null)
+            press(square)
           },
         }}
       />
       {[...marks].map(([square, quality]) => {
-        const [x, y] = [square.charCodeAt(0) - 97, 8 - Number(square[1])]
-        return <span key={square} className="board-mark" style={{ left: `${(flipped ? 7 - x : x) * 12.5}%`, top: `${(flipped ? 7 - y : y) * 12.5}%` }}><Badge quality={quality} /></span>
+        return <span key={square} className="board-mark" style={place(square)}><Badge quality={quality} /></span>
       })}
+      {cursor && <i className="board-cursor" style={place(cursor)} />}
       <DrawLayer id={boardKey(fen)} flipped={!!flipped} />
       {promotion && (
         <div className="promotion" role="dialog" aria-label={t('Превращение пешки')}>
@@ -126,7 +193,7 @@ export default function Board({ fen, lastMove, flipped, active = true, selected,
                   onMove(m)
                 }}
               >
-                {defaultPieces[m.color + m.promotion!.toUpperCase()]()}
+                {pieces[m.color + m.promotion!.toUpperCase()]()}
               </button>
             ))}
           </div>

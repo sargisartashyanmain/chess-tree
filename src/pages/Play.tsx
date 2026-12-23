@@ -3,6 +3,7 @@ import { Chess, DEFAULT_POSITION, type Move } from 'chess.js'
 import Diagram from '../Diagram'
 import GameReview from '../GameReview'
 import Workspace from '../Workspace'
+import { CHARACTERS, bookMove, flavour } from '../characters'
 import { ending } from '../ending'
 import { levelMove } from '../engine'
 import { goToTrail, newGame, playTrail } from '../game'
@@ -14,17 +15,8 @@ import { pathMoves, pathOf } from '../repertoire'
 import type { Side } from '../state'
 import { nb } from '../text'
 import { useOwnMove } from '../OwnMove'
+import { usePieces } from '../pieces'
 import { useSound } from '../sound'
-
-const NAMES = [
-  t('Новичок: часто отдаёт фигуры'),
-  t('Начинающий: видит простые угрозы'),
-  t('Любитель: ошибается через несколько ходов'),
-  t('Опытный любитель: ошибается реже'),
-  t('Клубный игрок: наказывает за ошибки'),
-  t('Сильный игрок: почти не ошибается'),
-  t('Движок без поблажек'),
-]
 
 interface Setup { level: number; side: Side; opening: string; path: string }
 const KEY = 'chess-game'
@@ -57,7 +49,7 @@ function suggested() {
   return last.result === 'loss' && before?.result === 'loss' && before.level === last.level ? Math.max(1, last.level - 1) : last.level
 }
 
-export default function Play({ opening = '' }: { opening?: string }) {
+export default function Play({ route: [, opening = ''] }: { route: string[] }) {
   const { games } = useProgress()
   const [setup, setSetup] = useState<Setup | null>(null)
   const [round, setRound] = useState(0)
@@ -66,6 +58,10 @@ export default function Play({ opening = '' }: { opening?: string }) {
   const [from, setFrom] = useState(LESSONS[opening]?.section === 'gambits' ? opening : '')
   const [side, setSide] = useState<Side | 'random'>(() => (LESSONS[opening]?.section === 'gambits' ? LESSONS[opening].chapters[0].side : 'w'))
   const openings = Object.values(LESSONS).filter((l) => l.section === 'gambits')
+
+  const pieces = usePieces()
+  const rival = CHARACTERS[level - 1]
+  const favourites = [...new Set([...rival.openings.w, ...rival.openings.b])].map((id) => LESSONS[id].name)
 
   function start() {
     const next: Setup = { level, side: side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side, opening: from, path: pathOf(openingMoves(from)) }
@@ -83,11 +79,22 @@ export default function Play({ opening = '' }: { opening?: string }) {
       )}
       <div className="play-grid">
       <form className="setup" onSubmit={(e) => { e.preventDefault(); start() }}>
-        <label className="level">
-          <span>{t('Уровень соперника')}: <b>{level}</b></span>
-          <input type="range" min={1} max={LEVELS.length} value={level} aria-valuetext={NAMES[level - 1]} onChange={(e) => setLevel(Number(e.target.value))} />
-          <small>{nb(NAMES[level - 1])}</small>
-        </label>
+        <fieldset>
+          <legend>{t('Соперник')}</legend>
+          <div className="rivals">
+            {CHARACTERS.map((c, i) => (
+              <button key={c.name} type="button" aria-pressed={level === i + 1} onClick={() => setLevel(i + 1)}>
+                <span className="icon" aria-hidden="true">{pieces[`${i === LEVELS.length - 1 ? 'b' : 'w'}${c.piece}`]()}</span>
+                <b>{c.name}</b><small>{t('Уровень {n}', { n: i + 1 })}</small>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="rival-note" aria-live="polite">
+          <p>{nb(rival.style)}</p>
+          {favourites.length > 0 && <p className="muted">{t('Любимые дебюты:')} {favourites.join(', ')}.</p>}
+          <p className="muted">{nb(rival.weak)}</p>
+        </div>
         <fieldset>
           <legend>{t('Ваш цвет')}</legend>
           <div className="choice">
@@ -125,6 +132,7 @@ export default function Play({ opening = '' }: { opening?: string }) {
 
 function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
   const { level, side, opening } = setup
+  const rival = CHARACTERS[level - 1]
   const [game, setGame] = useState(() => playTrail(newGame(), pathMoves(setup.path)))
   const [gaveUp, setGaveUp] = useState(false)
   const [error, setError] = useState(false)
@@ -145,7 +153,9 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
     let cancelled = false
     setError(false)
     const began = Date.now()
-    levelMove(chess.fen(), [], LEVELS[level - 1]).then(
+    const known = bookMove(rival, chess.turn(), trail)
+    const answer = known ? Promise.resolve(known) : levelMove(chess.fen(), [], LEVELS[level - 1], (list) => flavour(rival, chess.fen(), list))
+    answer.then(
       // Мгновенный ответ сбивает с толку: даём увидеть свой ход.
       async (uci) => {
         await new Promise((r) => setTimeout(r, Math.max(0, 450 - (Date.now() - began))))
@@ -183,8 +193,8 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
   }
 
   const head = end
-    ? end.result === 'win' ? t('Вы победили') : end.result === 'draw' ? t('Ничья') : t('Победил компьютер')
-    : error ? t('Соперник не отвечает') : yours ? t('Ваш ход') : t('Соперник думает')
+    ? end.result === 'win' ? t('Вы победили') : end.result === 'draw' ? t('Ничья') : t('Победа соперника: {name}', { name: rival.name })
+    : error ? t('Соперник не отвечает') : yours ? t('Ваш ход') : t('{name} думает', { name: rival.name })
   return (
     <Workspace
       game={game}
@@ -217,7 +227,7 @@ function Match({ setup, onAgain }: { setup: Setup; onAgain: () => void }) {
       </div>
       {rating.note}
       <p className="meta">
-        <span>{t('Уровень')} <b>{level}</b></span>
+        <span>{t('Соперник')} <b>{rival.name}</b>, {t('Уровень {n}', { n: level }).toLowerCase()}</span>
         {opening && <a href={`#/gambits/${opening}`}>{t('Открыть урок')}</a>}
       </p>
     </Workspace>

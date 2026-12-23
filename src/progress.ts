@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { dayKey, nextReview } from './schedule'
-import { EMPTY, clean, type Day, type Mark, type Outcome, type Progress, type Repertoire, type Side, type TestResult } from './state'
+import { EMPTY, clean, type Day, type Drill, type Mark, type Mistake, type Outcome, type Progress, type Repertoire, type Side, type TestResult } from './state'
 
 export type { Mark, Progress, TestResult }
 
@@ -40,14 +40,14 @@ export const useProgress = () =>
     return () => listeners.delete(l)
   }, getProgress)
 
-const IDLE: Day = { puzzles: 0, lessons: 0, endgames: 0, reviews: 0, games: 0, rating: 0 }
+const IDLE: Day = { puzzles: 0, lessons: 0, endgames: 0, reviews: 0, games: 0, drills: 0, rating: 0 }
 export const today = () => state.days[dayKey()] ?? IDLE
 
 /** Прибавляет сделанное к сегодняшнему дню. */
 function log(add: Partial<Day>, rating = state.rating): Progress['days'] {
   const old = today()
   const day = { ...old, rating }
-  for (const k of ['puzzles', 'lessons', 'endgames', 'reviews', 'games'] as const) day[k] += add[k] ?? 0
+  for (const k of ['puzzles', 'lessons', 'endgames', 'reviews', 'games', 'drills'] as const) day[k] += add[k] ?? 0
   return { ...state.days, [dayKey()]: day }
 }
 
@@ -89,6 +89,46 @@ export function recordReview(key: string, ok: boolean) {
   const now = dayKey()
   const old = state.reviews[key] ?? { step: 0, due: now }
   update({ reviews: { ...state.reviews, [key]: nextReview(old, ok, now) }, days: log({ reviews: 1 }) })
+}
+
+/** Одна и та же позиция из разных партий — одна задача. */
+export const mistakeKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
+const MISTAKES = 300
+
+/** Добавляет ошибки из разобранной партии в повторение. Знакомые не трогает. Возвращает, сколько новых. */
+export function addMistakes(list: Omit<Mistake, 'day'>[]): number {
+  const day = dayKey()
+  const fresh = list.filter((m) => !state.mistakes[mistakeKey(m.fen)])
+  if (!fresh.length) return 0
+  const all = { ...state.mistakes, ...Object.fromEntries(fresh.map((m) => [mistakeKey(m.fen), { ...m, day }])) }
+  const reviews = { ...state.reviews }
+  for (const m of fresh) reviews[`m:${mistakeKey(m.fen)}`] = { step: 0, due: day }
+  // Старые ошибки уходят первыми, но сначала — уже выученные.
+  const extra = Object.keys(all).sort((a, b) => Number(`m:${a}` in reviews) - Number(`m:${b}` in reviews) || all[a].day.localeCompare(all[b].day)).slice(0, Math.max(0, Object.keys(all).length - MISTAKES))
+  for (const key of extra) {
+    delete all[key]
+    delete reviews[`m:${key}`]
+  }
+  update({ mistakes: all, reviews })
+  return fresh.length
+}
+
+/** Выученная ошибка остаётся в списке, но больше не возвращается. */
+export function recordMistake(key: string, ok: boolean) {
+  const now = dayKey()
+  const old = state.reviews[`m:${key}`]
+  const reviews = { ...state.reviews }
+  const next = nextReview(old ?? { step: 0, due: now }, ok, now)
+  if (ok && (!old || next.step >= PUZZLE_REPEATS)) delete reviews[`m:${key}`]
+  else reviews[`m:${key}`] = next
+  update({ reviews, days: log({ reviews: 1 }) })
+}
+
+/** Возвращает true, если это новый рекорд. */
+export function recordDrill(drill: Drill, score: number) {
+  const best = score > state.vision[drill]
+  update({ vision: { ...state.vision, [drill]: Math.max(score, state.vision[drill]) }, days: log({ drills: 1 }) })
+  return best
 }
 
 export function recordLesson(id: string) {

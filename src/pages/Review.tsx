@@ -11,6 +11,7 @@ import { puzzleById } from '../puzzles'
 import { addDays, dayKey, fromDay } from '../schedule'
 import { nb, plural } from '../text'
 import { moveNumber, pathKey } from '../tree'
+import { OwnSolver, mistakeMoves } from './OwnMistakes'
 import { Solver } from './PuzzleTrainer'
 import { playSound, useSound } from '../sound'
 
@@ -23,7 +24,7 @@ export function dayName(day: string) {
 }
 
 /** Повторение по расписанию или проверка одного варианта, если он указан в адресе. */
-export default function ReviewPage({ lessonId, chapterId }: { lessonId?: string; chapterId?: string }) {
+export default function ReviewPage({ route: [, lessonId, chapterId] }: { route: string[] }) {
   const lesson = lessonId ? LESSONS[lessonId] : undefined
   const chapter = lesson?.section === 'gambits' ? lesson.chapters.find((c) => c.id === chapterId) : undefined
   if (lesson && chapter) return <Single recall={lessonRecall(lesson, chapter)} />
@@ -49,7 +50,9 @@ function Session() {
   const [at, setAt] = useState(0)
   const [round, setRound] = useState(0)
   const item = queue[at]
-  const recall = useMemo(() => (item && item.kind !== 'puzzle' ? itemRecall(getProgress(), item, t('Мой репертуар')) : null), [item])
+  const recall = useMemo(() => (item && item.kind !== 'puzzle' && item.kind !== 'own' ? itemRecall(getProgress(), item, t('Мой репертуар')) : null), [item])
+  const mistake = item?.kind === 'own' ? progress.mistakes[item.key.slice(2)] : undefined
+  const own = Boolean(mistake && mistakeMoves(mistake))
   const title = t('Повторение: {n} из {total}', { n: at + 1, total: queue.length })
   const next = () => {
     setAt(at + 1)
@@ -58,11 +61,13 @@ function Session() {
 
   // Вариант могли удалить из репертуара: такой пропускаем.
   useEffect(() => {
-    if (item && item.kind !== 'puzzle' && !recall) next()
+    if (item?.kind === 'own' ? !own : item && item.kind !== 'puzzle' && !recall) next()
   }, [item, recall])
 
   if (item?.kind === 'puzzle')
     return <Solver key={item.key + round} title={title} puzzle={puzzleById(item.key.slice(2))} back="#/" nextLabel={t('Дальше')} onNext={next} onRetry={() => setRound(round + 1)} />
+  if (item?.kind === 'own' && own)
+    return <OwnSolver key={item.key + round} id={item.key.slice(2)} title={title} nextLabel={t('Дальше')} onNext={next} onRetry={() => setRound(round + 1)} />
   if (item && recall)
     return (
       <RecallBoard

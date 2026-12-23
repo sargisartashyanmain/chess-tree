@@ -128,9 +128,9 @@ export async function explore(fen: string, count: number, needed: () => boolean,
 }
 
 /** Ход соперника выбранного уровня. */
-export async function levelMove(fen: string, moves: string[], level: Level): Promise<string> {
+export async function levelMove(fen: string, moves: string[], level: Level, taste = (list: Candidate[]) => list): Promise<string> {
   const found = await enqueue(fen, moves, { depth: level.depth, lines: level.lines, fresh: true })
-  return found.list.length ? choose(found.list, level.noise) : found.uci
+  return found.list.length ? choose(taste(found.list), level.noise) : found.uci
 }
 
 export type Evaluation = Pick<EngineMove, 'score' | 'pv'>

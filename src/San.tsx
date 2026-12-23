@@ -1,12 +1,13 @@
-import { defaultPieces } from 'react-chessboard'
 import type { Move } from 'chess.js'
 import { t } from './i18n'
+import { usePieces } from './pieces'
 
 /** Фигура в записи хода. Всегда светлая, чтобы её было видно на тёмном фоне. */
 export function PieceIcon({ piece }: { piece: string }) {
+  const pieces = usePieces()
   return (
     <span className="icon" aria-hidden="true">
-      {defaultPieces[`w${piece.toUpperCase()}`]?.()}
+      {pieces[`w${piece.toUpperCase()}`]?.()}
     </span>
   )
 }

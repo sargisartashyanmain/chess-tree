@@ -47,7 +47,7 @@ describe('повторение', () => {
 
   it('план на день ведёт к следующему варианту и считает сделанное', () => {
     expect(dailyPlan(EMPTY, today).map((x) => x.id)).toEqual(['puzzles', 'line', 'endgame'])
-    const p = { ...EMPTY, days: { [today]: { puzzles: 9, lessons: 1, endgames: 0, reviews: 2, games: 0, rating: 1200 } } }
+    const p = { ...EMPTY, days: { [today]: { puzzles: 9, lessons: 1, endgames: 0, reviews: 2, games: 0, drills: 0, rating: 1200 } } }
     expect(dailyPlan(p, today).map((x) => `${x.id} ${x.done}/${x.goal}`)).toEqual(['review 2/2', 'puzzles 5/5', 'line 1/1', 'endgame 0/1'])
     const all = Object.fromEntries(Object.values(LESSONS).flatMap((l) => l.keys.map((k) => [k, true as const])))
     expect(nextLine({ ...EMPTY, lessons: all })).toBeNull()

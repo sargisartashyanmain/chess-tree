@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import type { Move } from 'chess.js'
 import Badge from './Badge'
 import Board from './Board'
@@ -9,11 +9,14 @@ import { describe } from './describe'
 import { boardKey } from './drawing'
 import { accuracy, judge, leaveOwn, leaveTheory, type Judged } from './gameReview'
 import { t } from './i18n'
-import { QUALITIES, QUALITY, isBad, type Quality } from './quality'
-import { useProgress } from './progress'
+import { QUALITIES, QUALITY, isBad, isWeak, type Quality } from './quality'
+import { addMistakes, mistakeKey, useProgress } from './progress'
 import type { Side } from './state'
 import { nb } from './text'
 import { moveNumber } from './tree'
+import { why } from './why'
+
+const ShareCard = lazy(() => import('./ShareCard'))
 
 /** На одну позицию. Партия в 40 ходов занимает секунд двадцать. */
 const MS = 220
@@ -29,12 +32,13 @@ interface Props {
 
 /** Разбор сыгранной партии: оценка каждого хода, ошибки и место, где кончилась теория. */
 export default function GameReview({ moves, side, title, onBack, backName, url }: Props) {
-  const { repertoire } = useProgress()
+  const { repertoire, mistakes } = useProgress()
   const [judged, setJudged] = useState<Judged[]>([])
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [at, setAt] = useState(0)
   const [flipped, setFlipped] = useState(false)
+  const [card, setCard] = useState(false)
   const theory = useMemo(() => leaveTheory(moves, side), [moves, side])
   const own = useMemo(() => leaveOwn(moves, repertoire[side]), [moves, repertoire, side])
   const list = useRef<HTMLOListElement>(null)
@@ -71,6 +75,17 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
   const next = errors.find((n) => n > at)
   const count = (q: Quality, own: boolean) => judged.filter((j, i) => (moves[i].color === side) === own && j.quality === q).length
   const mine = move?.color === side
+  const reason = move && info && isWeak(info.quality) ? why(move, info.reply, info.better, info.lost) : null
+
+  // Свои ошибки становятся задачами, когда разбор закончен.
+  useEffect(() => {
+    if (!ready) return
+    addMistakes(errors.flatMap((n) => {
+      const best = judged[n - 1].better
+      return best ? [{ fen: best.before, last: moves[n - 2]?.lan ?? '', played: moves[n - 1].lan, best: best.lan }] : []
+    }))
+  }, [ready])
+  const saved = ready ? errors.filter((n) => mistakes[mistakeKey(moves[n - 1].before)]).length : 0
 
   const opening = own && own.ply >= (theory?.ply ?? 0) ? { ...own, name: t('Мой репертуар'), href: `#/repertoire/${side}` } : theory && { ...theory, name: `${theory.lesson.name}. ${theory.chapter.name}`, href: `#/gambits/${theory.lesson.id}/${theory.chapter.id}` }
   const off = opening && opening.expected.length ? moves[opening.ply] : undefined
@@ -85,6 +100,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
           lastMove={move}
           flipped={(side === 'b') !== flipped}
           active={false}
+          arrows={info?.reply && isBad(info.quality) ? [{ from: info.reply.from, to: info.reply.to, reply: true }] : []}
           mark={move && info && { square: move.to, quality: info.quality }}
           selected={null}
           onSelect={() => {}}
@@ -125,6 +141,8 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
             <>
               <p className="move-note-head"><Badge quality={info.quality} silent /><b>{QUALITY[info.quality].name}</b>{!mine && <span>{t('ход соперника')}</span>}</p>
               <p>{nb(QUALITY[info.quality].about)} {info.drop >= 5 && nb(t('Шансы упали на {n}%.', { n: Math.round(info.drop) }))}</p>
+              {reason && (reason.punish || reason.missed) && <p className="why">{nb([reason.punish, reason.missed].filter(Boolean).join(' '))}</p>}
+              {info.reply && isBad(info.quality) && <p>{t('Лучший ответ:')} <b><San move={info.reply} /></b>. {nb(describe(info.reply))}</p>}
               {info.better && <p>{t('Сильнее было')} <b><San move={info.better} /></b>. {nb(describe(info.better))}</p>}
             </>
           ) : (
@@ -146,6 +164,7 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
           ) : (
             <progress value={judged.length} max={moves.length} aria-label={t('Разбираем партию')} />
           )}
+          {saved > 0 && <p className="saved"><span>{nb(t('Ошибки из партии стали задачами: {n}.', { n: saved }))}</span> <a className="btn" href="#/own">{t('Потренировать')}</a></p>}
         </div>
       )}
       <div className="left-theory">
@@ -161,10 +180,23 @@ export default function GameReview({ moves, side, title, onBack, backName, url }
           <p>{nb(t('Партия шла по теории весь записанный вариант.'))}</p>
         )}
         <p className="meta">
+          {ready && <button className="link" onClick={() => setCard(true)}>{t('Карточка партии')}</button>}
           {opening && <a href={opening.href}>{nb(opening.name)}</a>}
           {url && <a href={url} target="_blank" rel="noreferrer">{t('Открыть партию на сайте')}</a>}
         </p>
       </div>
+      {card && (
+        <Suspense fallback={null}>
+          <ShareCard
+            onClose={() => setCard(false)}
+            card={{
+              title: opening ? nb(opening.name.split('. ')[0]) : t('Моя партия'), big: `${accuracy(moves, judged, side) ?? 0}%`, note: t('точность'),
+              fen: moves.at(-1)!.after, side, marks: [moves.at(-1)!.from, moves.at(-1)!.to],
+              facts: [[t('Точность соперника'), `${accuracy(moves, judged, side === 'w' ? 'b' : 'w') ?? 0}%`], [t('Ходов'), Math.ceil(moves.length / 2)], [t('Лучших ходов'), count('best', true) + count('great', true) + count('brilliant', true)], [t('Ошибок'), errors.length]],
+            }}
+          />
+        </Suspense>
+      )}
     </Screen>
   )
 }

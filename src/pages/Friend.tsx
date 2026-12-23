@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import GameReview from '../GameReview'
+import { lazy, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import Workspace from '../Workspace'
 import { ending } from '../ending'
 import { newGame, playTrail } from '../game'
 import { t } from '../i18n'
-import { newMatch, other, replay, ticking, turnOf, type Match, type Time } from '../match'
-import { Session, forgetHost, guestSeat, hostSeat, isCode, linkTo, savedHost, type Seat, type Status } from '../online'
-import { useSound } from '../sound'
+import { newMatch, other, replay, scoreOf, ticking, turnOf, type Match, type Time } from '../match'
+import { PHRASES, Session, forgetHost, guestSeat, hostSeat, isCode, linkTo, savedHost, type Phrase, type Seat, type Status } from '../online'
+import { playSound, useSound } from '../sound'
 import type { Outcome, Side } from '../state'
 import { nb } from '../text'
+
+/** По ссылке приходят впервые, поэтому тяжёлый разбор грузим, только когда он понадобится. */
+const GameReview = lazy(() => import('../GameReview'))
+
+const SAY = [t('Привет!'), t('Удачи!'), t('Хороший ход!'), t('Ой!'), t('Дайте подумать'), t('Спасибо за игру!'), t('Ещё партию?'), t('Мне пора, пока!')].slice(0, PHRASES)
 
 const TIMES: [string, Time | null][] = [
   ['', null],
@@ -19,7 +23,7 @@ const TIMES: [string, Time | null][] = [
 ]
 
 /** Игра с другом по ссылке. Без кода — хозяин, с кодом — гость. */
-export default function Friend({ code }: { code?: string }) {
+export default function Friend({ route: [, code] }: { route: string[] }) {
   const [seat, setSeat] = useState<Seat | null>(() => {
     if (!code) return savedHost()
     // Уже играли по этой ссылке: возвращаемся сразу.
@@ -51,6 +55,12 @@ const Privacy = () => <p className="muted fine">{nb(t('Ходы идут нап�
 function Invite({ onCreate }: { onCreate: (seat: Seat) => void }) {
   const [side, setSide] = useState<Side | 'random'>('random')
   const [time, setTime] = useState(3)
+  const [from, setFrom] = useState('')
+  // Дебюты грузим отдельно: другу, который пришёл по ссылке, они не нужны.
+  const [lessons, setLessons] = useState<typeof import('../lessons') | null>(null)
+  useEffect(() => {
+    import('../lessons').then(setLessons, () => {})
+  }, [])
   return (
     <main className="page play">
       <h1>{t('Игра с другом')}</h1>
@@ -59,7 +69,7 @@ function Invite({ onCreate }: { onCreate: (seat: Seat) => void }) {
         className="setup"
         onSubmit={(e) => {
           e.preventDefault()
-          onCreate(hostSeat(newMatch(side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side, TIMES[time][1])))
+          onCreate(hostSeat(newMatch(side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side, TIMES[time][1], 1, from && lessons ? lessons.openingMoves(from).map((m) => m.lan) : [])))
         }}
       >
         <fieldset>
@@ -78,6 +88,13 @@ function Invite({ onCreate }: { onCreate: (seat: Seat) => void }) {
             ))}
           </div>
         </fieldset>
+        <label>
+          <span>{t('Начать с позиции')}</span>
+          <select value={from} disabled={!lessons} onChange={(e) => setFrom(e.target.value)}>
+            <option value="">{t('Начальная расстановка')}</option>
+            {lessons && Object.values(lessons.LESSONS).filter((l) => l.section === 'gambits').map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        </label>
         <button className="btn btn-main btn-big">{t('Создать ссылку')}</button>
       </form>
       <Privacy />
@@ -109,7 +126,7 @@ function Table({ session, host, onQuit }: { session: Session; host: boolean; onQ
   }, [status])
 
   // Хозяин после обновления страницы сразу видит доску: гость вернётся сам.
-  if (match && (met || status === 'lost' || match.moves.length > 0)) return <Online key={match.round} session={session} match={match} onQuit={onQuit} />
+  if (match && (met || status === 'lost' || match.moves.length > match.start)) return <Online key={match.round} session={session} match={match} onQuit={onQuit} />
   return host ? <Waiting code={session.code} status={status} onQuit={onQuit} /> : <Joining status={status} onQuit={onQuit} />
 }
 
@@ -121,6 +138,10 @@ const PROBLEMS: Partial<Record<Status, string>> = {
 function Waiting({ code, status, onQuit }: { code: string; status: Status; onQuit: () => void }) {
   const link = linkTo(code)
   const [copied, setCopied] = useState(false)
+  const [qr, setQr] = useState('')
+  useEffect(() => {
+    import('uqr').then(({ renderSVG }) => setQr(renderSVG(link, { border: 2, ecc: 'M' })), () => {})
+  }, [link])
   async function copy() {
     try {
       await navigator.clipboard.writeText(link)
@@ -138,6 +159,12 @@ function Waiting({ code, status, onQuit }: { code: string; status: Status; onQui
         <button className="btn btn-main" onClick={copy}>{copied ? t('Скопировано') : t('Скопировать')}</button>
         {'share' in navigator && <button className="btn" onClick={() => navigator.share({ title: t('Партия в шахматы'), url: link }).catch(() => {})}>{t('Поделиться')}</button>}
       </div>
+      {qr && (
+        <figure className="qr">
+          <img src={`data:image/svg+xml,${encodeURIComponent(qr)}`} alt={t('QR-код со ссылкой на партию')} width="200" height="200" />
+          <figcaption>{nb(t('Друг рядом? Пусть наведёт камеру телефона.'))}</figcaption>
+        </figure>
+      )}
       <button className="link" onClick={onQuit}>{t('Отменить')}</button>
     </main>
   )
@@ -170,7 +197,7 @@ function finale(match: Match, side: Side): { result: Outcome; text: string } | n
 }
 
 function Online({ session, match, onQuit }: { session: Session; match: Match; onQuit: () => void }) {
-  const { status, draw, again } = useSyncExternalStore(session.subscribe, session.get)
+  const { status, draw, again, said } = useSyncExternalStore(session.subscribe, session.get)
   const [review, setReview] = useState(false)
   const side = session.side!
   const path = match.moves.join('/')
@@ -178,6 +205,8 @@ function Online({ session, match, onQuit }: { session: Session; match: Match; on
   const { trail } = game.nodes[game.current]
   const end = finale(match, side)
   const joined = status === 'playing'
+  const score = scoreOf(match)
+  const mine = match.hostSide === side ? 'host' : 'guest'
   const yours = !end && turnOf(match) === side
   useSound(end?.result ?? null)
 
@@ -222,7 +251,7 @@ function Online({ session, match, onQuit }: { session: Session; match: Match; on
           </>
         ) : (
           <>
-            <button className={`btn${draw === 'theirs' ? ' btn-main' : ''}`} disabled={!joined || draw === 'mine' || trail.length < 2} onClick={() => session.offerDraw()}>{draw === 'mine' ? t('Ничья предложена') : draw === 'theirs' ? t('Принять ничью') : t('Предложить ничью')}</button>
+            <button className={`btn${draw === 'theirs' ? ' btn-main' : ''}`} disabled={!joined || draw === 'mine' || trail.length < match.start + 2} onClick={() => session.offerDraw()}>{draw === 'mine' ? t('Ничья предложена') : draw === 'theirs' ? t('Принять ничью') : t('Предложить ничью')}</button>
             <button className="btn" disabled={!joined} onClick={() => window.confirm(t('Сдаться и закончить партию?')) && session.resign()}>{t('Сдаться')}</button>
           </>
         )
@@ -244,9 +273,35 @@ function Online({ session, match, onQuit }: { session: Session; match: Match; on
         <strong>{head}</strong>
         <p>{nb(note)}</p>
       </div>
+      {(match.round > 1 || end) && <p className="score">{t('Счёт')} <b>{points(score[mine])} : {points(score[mine === 'host' ? 'guest' : 'host'])}</b> <span>{t('вы и соперник')}</span></p>}
+      {joined && <Talk session={session} said={said} />}
       {again === 'theirs' && <p role="alert"><b>{t('Соперник хочет реванш.')}</b></p>}
       {end && status === 'left' && <p className="muted">{t('Соперник вышел')}.</p>}
     </Workspace>
+  )
+}
+
+/** 1, ½, 1½. */
+const points = (n: number) => (n % 1 ? `${Math.floor(n) || ''}½` : String(n))
+
+/** Готовые фразы вместо чата: нечего модерировать и не нужно печатать. */
+function Talk({ session, said }: { session: Session; said: Phrase | null }) {
+  const [fresh, setFresh] = useState(false)
+  useEffect(() => {
+    if (!said) return
+    setFresh(true)
+    if (!said.mine) playSound('tick')
+    const timer = setTimeout(() => setFresh(false), 6000)
+    return () => clearTimeout(timer)
+  }, [said])
+  return (
+    <div className="talk">
+      <p className="talk-said" aria-live="polite">{said && fresh && <span className={said.mine ? 'is-mine' : undefined}><b>{said.mine ? t('Вы') : t('Соперник')}:</b> {SAY[said.no]}</span>}</p>
+      <details>
+        <summary>{t('Сказать')}</summary>
+        <div className="choice">{SAY.map((x, i) => <button key={x} className="btn" onClick={(e) => { session.say(i); e.currentTarget.closest('details')!.open = false }}>{x}</button>)}</div>
+      </details>
+    </div>
   )
 }
 

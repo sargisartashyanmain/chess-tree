@@ -44,6 +44,7 @@ const modes: [string, IconName, string, string][] = [
   ['#/friend', 'friend', t('Игра с другом'), t('По ссылке, без регистрации')],
   ['#/games', 'games', t('Разбор своих партий'), t('С Lichess, Chess.com или из файла')],
   ['#/puzzles/blitz', 'clock', t('Задачи на время'), t('Сколько решите за 3 минуты')],
+  ['#/vision', 'eye', t('Зрение доски'), t('Координаты, шахи и взятия, игра вслепую')],
   ['#/repertoire', 'tree', t('Мой репертуар'), t('Свои варианты и заметки, импорт PGN')],
 ]
 
@@ -115,6 +116,7 @@ export default function Home() {
           <p className="meta">
             <span>{t('Решено задач: {done} из {total}', { done: right, total: PUZZLES.length })}</span>
             {failed > 0 && <a href={href('mistakes')}>{t('Повторить ошибки: {n}', { n: failed })}</a>}
+            {Object.keys(p.mistakes).length > 0 && <a href={href('own')}>{t('Ошибки из своих партий')}</a>}
             <a href={href('stats')}>{t('Мои результаты')}</a>
           </p>
         </div>

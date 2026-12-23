@@ -20,7 +20,10 @@ export type Status =
   | 'unsupported'
 
 type Asked = 'mine' | 'theirs' | null
-export interface Snapshot { status: Status; match: Match | null; draw: Asked; again: Asked }
+/** Готовая фраза: по сети идёт только её номер, каждый видит её на своём языке. */
+export interface Phrase { mine: boolean; no: number; at: number }
+export const PHRASES = 8
+export interface Snapshot { status: Status; match: Match | null; draw: Asked; again: Asked; said: Phrase | null }
 
 const PREFIX = 'chess-tree-game-'
 const HOST = 'chess-online'
@@ -82,7 +85,7 @@ export class Session {
   private dials = 0
 
   constructor(private seat: Seat) {
-    this.snap = { status: 'opening', match: seat.match, draw: null, again: null }
+    this.snap = { status: 'opening', match: seat.match, draw: null, again: null, said: null }
     this.beat = window.setInterval(() => this.tick(), 250)
     void this.open()
   }
@@ -330,6 +333,12 @@ export class Session {
     this.send({ t: 'decline' })
     this.set({ draw: null })
   }
+  say(no: number) {
+    const { said, status } = this.snap
+    if (status !== 'playing' || (said?.mine && Date.now() - said.at < 1500)) return
+    this.send({ t: 'say', no })
+    this.set({ said: { mine: true, no, at: Date.now() } })
+  }
   playAgain() {
     if (this.snap.status !== 'playing' || !this.snap.match?.result || this.snap.again === 'mine') return
     this.send({ t: 'again' })
@@ -370,6 +379,10 @@ export class Session {
     if (m.t === 'again' && match?.result) {
       if (this.snap.again === 'mine' && !guest) this.nextRound()
       else if (this.snap.again !== 'mine') this.set({ again: 'theirs' })
+      return
+    }
+    if (m.t === 'say') {
+      if (Number.isInteger(m.no) && Number(m.no) >= 0 && Number(m.no) < PHRASES) this.set({ said: { mine: false, no: Number(m.no), at: Date.now() } })
       return
     }
     // Гость разошёлся с хозяином и просит его копию.

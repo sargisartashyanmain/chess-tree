@@ -55,6 +55,10 @@ function targets(move: Move, w: Words): string[] {
     .map((p) => `${w.acc[p!.type]} ${lang === 'ru' ? '' : `${w.on} `}${p!.square}`)
 }
 
+/** Фигуры, на которые нападает ход, с полями: «коня c6». */
+export const describeTargets = (move: Move) => targets(move, WORDS[lang])
+export const pieceWord = (type: PieceSymbol) => WORDS[lang].nom[type]
+
 /** Описывает ход только по тому, что видно на доске. */
 export function describe(move: Move): string {
   const w = WORDS[lang]

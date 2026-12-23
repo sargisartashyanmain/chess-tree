@@ -10,7 +10,7 @@ const openings = Object.values(LESSONS).filter((l) => l.section === 'gambits')
 const LINES = new Map<string, { lesson: string; chapter: string }>()
 for (const l of openings) for (const k of l.keys) if (!LINES.has(k)) LINES.set(k, { lesson: l.id, chapter: k.slice(k.indexOf('/') + 1) })
 
-export type Item = { kind: 'line' | 'my' | 'puzzle'; key: string; due: string }
+export type Item = { kind: 'line' | 'my' | 'puzzle' | 'own'; key: string; due: string }
 
 /** Всё, что пора повторить: сначала то, что ждёт дольше. */
 export function dueItems(p: Progress, today = dayKey()): Item[] {
@@ -20,6 +20,9 @@ export function dueItems(p: Progress, today = dayKey()): Item[] {
   for (const [id, state] of Object.entries(p.puzzles)) if (state === 'fail' && !p.reviews[`p:${id}`]) add('puzzle', `p:${id}`)
   for (const [key, r] of Object.entries(p.reviews)) {
     if (key.startsWith('p:')) add('puzzle', key, r.due)
+    else if (key.startsWith('m:')) {
+      if (p.mistakes[key.slice(2)]) add('own', key, r.due)
+    }
     else if (key.startsWith('my:') && leaves(p.repertoire[key[3] as Side]).includes(key.slice(5))) add('my', key, r.due)
   }
   return items.filter((i) => i.kind !== 'puzzle' || puzzleById(i.key.slice(2))).sort((a, b) => a.due.localeCompare(b.due))

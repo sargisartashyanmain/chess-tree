@@ -18,11 +18,26 @@ export interface Day {
   endgames: number
   reviews: number
   games: number
+  /** Подходы в тренажёре зрения доски. */
+  drills: number
   /** Рейтинг в конце дня. */
   rating: number
 }
 /** Свои ходы: путь от начала партии («/e2e4/e7e5») и заметка к последнему ходу. */
 export type Repertoire = Record<string, string>
+
+/** Ошибка из своей партии, которая стала задачей. */
+export interface Mistake {
+  /** Позиция перед ошибкой. */
+  fen: string
+  /** Ход соперника перед ней: его видно на доске. Может не быть. */
+  last: string
+  played: string
+  best: string
+  day: string
+}
+export const DRILLS = ['coords', 'checks', 'blind'] as const
+export type Drill = (typeof DRILLS)[number]
 
 export interface Progress {
   rating: number
@@ -42,6 +57,10 @@ export interface Progress {
   days: Record<string, Day>
   /** Рекорд в задачах на время. */
   blitz: number
+  /** Ошибки из своих партий. Ключ — позиция. */
+  mistakes: Record<string, Mistake>
+  /** Рекорды в упражнениях на зрение доски. */
+  vision: Record<Drill, number>
   /** Последние партии с компьютером. */
   games: { day: string; level: number; result: Outcome }[]
   repertoire: Record<Side, Repertoire>
@@ -51,7 +70,7 @@ export interface Progress {
 
 export const EMPTY: Progress = {
   rating: 1200, rated: 0, puzzles: {}, lessons: {}, endgames: {}, test: null, marks: {},
-  reviews: {}, days: {}, blitz: 0, games: [], repertoire: { w: {}, b: {} }, account: null,
+  reviews: {}, days: {}, blitz: 0, mistakes: {}, vision: { coords: 0, checks: 0, blind: 0 }, games: [], repertoire: { w: {}, b: {} }, account: null,
 }
 
 type Raw = Record<string, unknown>
@@ -59,6 +78,9 @@ const isObject = (x: unknown): x is Raw => typeof x === 'object' && x !== null &
 const number = (x: unknown, or: number, min = 0, max = 1e6) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(max, Math.max(min, Math.round(x))) : or)
 const DAY = /^\d{4}-\d\d-\d\d$/
 const isDay = (x: unknown): x is string => typeof x === 'string' && DAY.test(x)
+
+const isMove = (x: unknown): x is string => typeof x === 'string' && /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(x)
+const isFen = (x: unknown): x is string => typeof x === 'string' && x.length < 100 && /^([1-8pnbrqkPNBRQK]{1,8}\/){7}[1-8pnbrqkPNBRQK]{1,8} [wb] [KQkq-]{1,4} [a-h1-8-]{1,2} \d+ \d+$/.test(x)
 
 function record<T>(x: unknown, value: (v: unknown, key: string) => T | undefined): Record<string, T> {
   const out: Record<string, T> = {}
@@ -98,9 +120,14 @@ export function clean(raw: unknown): Progress {
     reviews: record(x.reviews, (v) => (isObject(v) && isDay(v.due) ? { step: number(v.step, 0, 0, 5), due: v.due } : undefined)),
     days: record(x.days, (v, k) =>
       isObject(v) && isDay(k)
-        ? { puzzles: number(v.puzzles, 0), lessons: number(v.lessons, 0), endgames: number(v.endgames, 0), reviews: number(v.reviews, 0), games: number(v.games, 0), rating: number(v.rating, 1200, 400, 3500) }
+        ? { puzzles: number(v.puzzles, 0), lessons: number(v.lessons, 0), endgames: number(v.endgames, 0), reviews: number(v.reviews, 0), games: number(v.games, 0), drills: number(v.drills, 0), rating: number(v.rating, 1200, 400, 3500) }
         : undefined),
     blitz: number(x.blitz, 0),
+    mistakes: record(x.mistakes, (v) =>
+      isObject(v) && isFen(v.fen) && isMove(v.played) && isMove(v.best) && isDay(v.day)
+        ? { fen: v.fen, last: isMove(v.last) ? v.last : '', played: v.played, best: v.best, day: v.day }
+        : undefined),
+    vision: Object.fromEntries(DRILLS.map((d) => [d, number(isObject(x.vision) ? x.vision[d] : 0, 0)])) as Progress['vision'],
     games: (Array.isArray(x.games) ? x.games : []).flatMap((g) => {
       const result = isObject(g) ? one('win', 'draw', 'loss')(g.result) : undefined
       return result && isDay(g.day) ? [{ day: g.day, level: number(g.level, 1, 1, 7), result }] : []

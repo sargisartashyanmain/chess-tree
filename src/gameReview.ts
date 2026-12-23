@@ -2,7 +2,8 @@ import type { Move } from 'chess.js'
 import { Chess } from 'chess.js'
 import { topMoves } from './engine'
 import { LESSONS, fork, openingMoves, type Chapter, type Lesson } from './lessons'
-import { classify, dropOf, isWeak, winning, type Quality } from './quality'
+import { classify, dropOf } from './classify'
+import { isWeak, winning, type Quality } from './quality'
 import { pathOf } from './repertoire'
 import type { Repertoire, Side } from './state'
 
@@ -14,6 +15,10 @@ export interface Judged {
   quality: Quality
   /** Лучший ход, если сыгран слабый. */
   better: Move | null
+  /** Самый сильный ответ на слабый ход. */
+  reply: Move | null
+  /** После хода движок видит мат тому, кто его сделал. */
+  lost: boolean
 }
 
 function overScore(fen: string): number | null {
@@ -45,6 +50,8 @@ export async function judge(moves: Move[], ms: number, onStep: (done: Judged[]) 
       white: move.color === 'w' ? facts.mine : 100 - facts.mine,
       drop: dropOf(facts),
       quality,
+      lost: after[0].score >= 100_000,
+      reply: isWeak(quality) && after[0].uci ? new Chess(move.after).move(after[0].uci) : null,
       better: isWeak(quality) && before[0].uci ? new Chess(move.before).move(before[0].uci) : null,
     })
     before = after

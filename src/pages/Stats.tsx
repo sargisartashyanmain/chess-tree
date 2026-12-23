@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
+import { DEFAULT_POSITION } from 'chess.js'
+import { Icon } from '../Icon'
+import { achievements, earned } from '../achievements'
 import InstallApp from '../InstallApp'
 import RatingChart from '../RatingChart'
 import { dueItems } from '../due'
@@ -10,10 +13,15 @@ import { fromFile, toFile, type Progress } from '../state'
 import { nb, plural } from '../text'
 import { ENOUGH, themeStats, weakThemes } from '../themeStats'
 
+const ShareCard = lazy(() => import('../ShareCard'))
+
 const count = (o: object) => Object.keys(o).length
 
 export default function Stats() {
   const p = useProgress()
+  const [card, setCard] = useState(false)
+  const awards = achievements(p)
+  const got = earned(awards).length
   const points = Object.entries(p.days).filter(([, d]) => d.rating > 0).map(([day, d]) => ({ day, rating: d.rating })).sort((a, b) => a.day.localeCompare(b.day))
   const themes = themeStats(p)
   const weak = weakThemes(p)
@@ -48,6 +56,31 @@ export default function Stats() {
           ))}
         </dl>
       </div>
+
+      <header className="section-head">
+        <h2>{t('Достижения')}</h2>
+        <span>{t('{done} из {total}', { done: got, total: awards.length })}</span>
+        <button className="btn" onClick={() => setCard(true)}>{t('Карточка для друзей')}</button>
+      </header>
+      <ul className="awards">
+        {awards.map((a) => (
+          <li key={a.id} className={a.done >= a.goal ? 'is-done' : undefined}>
+            <Icon name={a.icon} />
+            <span><b>{a.name}</b>{nb(a.text)}{a.done >= a.goal ? <small>{t('получено')}</small> : a.goal > 1 && a.done > 0 && <progress value={a.done} max={a.goal} aria-label={t('{done} из {total}', { done: a.done, total: a.goal })} />}</span>
+          </li>
+        ))}
+      </ul>
+      {card && (
+        <Suspense fallback={null}>
+          <ShareCard
+            onClose={() => setCard(false)}
+            card={{
+              title: t('Мои шахматы'), big: String(p.rating), note: t('рейтинг по задачам'), fen: DEFAULT_POSITION, side: 'w',
+              facts: [[t('Решено верно'), solved], [t('Дней подряд'), row], [t('Рекорд за 3 минуты'), p.blitz], [t('Достижения'), t('{done} из {total}', { done: got, total: awards.length })]],
+            }}
+          />
+        </Suspense>
+      )}
 
       <h2>{t('Сильные и слабые темы')}</h2>
       {themes.length === 0 ? (

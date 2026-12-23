@@ -37,6 +37,8 @@ export interface Lesson {
   chapters: Chapter[]
   /** Ключи частей в прогрессе: по ним считают изученное, не разбирая ходы. */
   keys: string[]
+  /** Названия частей: их тоже видно, не разбирая ходы. */
+  lines: { id: string; name: string }[]
   /** Тема задач для закрепления. Нет — значит, вместо задач розыгрыш с компьютером. */
   tasks?: string
 }
@@ -84,6 +86,7 @@ const gambits: Lesson[] = BOOK.map((g) => {
     return (chapters ??= openingChapters(g))
   },
   keys: g.lines.map((l) => keyOf(g.id, l.id)),
+  lines: g.lines.map((l) => ({ id: l.id, name: t(l.name) })),
   tasks: `gambit-${g.id}`,
 }
 })
@@ -98,6 +101,7 @@ const themes = (section: 'middlegame' | 'endgame') => (section === 'middlegame' 
     const [last, ...moves] = puzzleMoves(puzzleById(e.puzzle))
     return { id: e.puzzle, name: t(e.name), fen: last.after, side: moves[0].color, setup: e.setup && t(e.setup), moves, notes: e.notes.map((n) => n && t(n)) }
   }),
+  lines: EXAMPLES[x.id].map((e) => ({ id: e.puzzle, name: t(e.name) })),
   keys: EXAMPLES[x.id].map((e) => `${x.id}/${e.puzzle}`),
   tasks: x.id,
 }))
@@ -108,6 +112,7 @@ const classic: Lesson[] = ENDGAMES.map((e) => ({
   section: 'endgame',
   idea: t(e.tip),
   points: [],
+  lines: e.lessons.map((l, i) => ({ id: String(i + 1), name: t(l.name) })),
   keys: e.lessons.map((_, i) => `${e.id}/${i + 1}`),
   chapters: e.lessons.map((l, i) => ({ id: String(i + 1), name: t(l.name), fen: e.fen, side: e.side, ...parseLine(l.moves, e.fen) })),
 }))

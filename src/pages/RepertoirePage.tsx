@@ -20,7 +20,8 @@ import { moveNumber } from '../tree'
 import { RecallBoard } from './Review'
 
 /** Свои варианты: ход на доске сразу попадает в дерево. */
-export default function RepertoirePage({ side }: { side: Side }) {
+export default function RepertoirePage({ route: [, id] }: { route: string[] }) {
+  const side: Side = id === 'b' ? 'b' : 'w'
   const { repertoire } = useProgress()
   const own = repertoire[side]
   const [trail, setTrail] = useState<Move[]>([])

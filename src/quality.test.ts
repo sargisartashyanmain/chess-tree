@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { expect, test } from 'vitest'
-import { classify, inBook, isSacrifice, type Facts } from './quality'
+import { classify, inBook, isSacrifice, type Facts } from './classify'
 
 const play = (fen: string, san: string) => new Chess(fen).move(san)
 const QUIET = '4k3/8/8/8/8/8/4P3/R3K2R w KQ - 0 1'

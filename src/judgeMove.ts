@@ -1,7 +1,8 @@
 import { Chess, type Move } from 'chess.js'
 import { playLine } from './MoveNote'
 import { evaluate } from './engine'
-import { classify, isWeak, winning, type Quality } from './quality'
+import { classify } from './classify'
+import { isWeak, winning, type Quality } from './quality'
 
 export interface MoveVerdict {
   quality: Quality

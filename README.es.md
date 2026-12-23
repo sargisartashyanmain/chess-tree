@@ -9,6 +9,12 @@ Un entrenador de ajedrez que funciona por completo en el navegador, sin registro
 - **Aperturas**: Italiana, Siciliana, Francesa y Caro-Kann, además de 9 gambitos, con cada jugada explicada, respuestas del rival y un mapa de todas las variantes.
 - **Plan diario y repaso**: las variantes estudiadas y los ejercicios fallados vuelven tras 1, 3, 7, 16, 35 y 90 días, y las variantes se juegan de memoria.
 - **Partida contra el ordenador**: 7 niveles, desde la posición inicial o desde cualquier apertura, con análisis al terminar.
+- **Rivales con carácter**: siete personajes, cada uno con sus aperturas favoritas y su punto débil.
+- **Ejercicios de tus errores**: tras el análisis, cada error serio se explica con palabras y vuelve en el repaso.
+- **Visión del tablero**: coordenadas, jaques y capturas, juego a ciegas.
+- **Logros** y una tarjeta de resultados para compartir como imagen.
+- **A tu gusto**: tema oscuro y claro, cinco tableros, tres juegos de piezas. Búsqueda rápida con Ctrl+K.
+- **Teclado y lector de pantalla** también en el tablero.
 - **Jugar con un amigo** por enlace, con reloj, tablas, revancha y análisis. Los navegadores se conectan directamente mediante [PeerJS](https://peerjs.com) (MIT); el sitio no tiene servidor propio.
 - **Análisis de tus partidas** de Lichess, Chess.com o un PGN: los errores y la jugada en la que acabó la teoría.
 - **Tu repertorio**: variantes y notas, importación y exportación de PGN.

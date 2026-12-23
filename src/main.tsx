@@ -4,6 +4,7 @@ import '@fontsource-variable/golos-text'
 import '@fontsource-variable/podkova'
 import './styles.css'
 import { loadLanguage } from './i18n'
+import { startLook } from './look'
 import { startOffline } from './install'
 import { startSound } from './sound'
 

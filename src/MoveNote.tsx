@@ -5,9 +5,10 @@ import { San } from './San'
 import { describe } from './describe'
 import { t } from './i18n'
 import { QUALITIES, QUALITY, isWeak } from './quality'
-import { setRatingsOn, useRatingsOn, type Rated } from './ratings'
+import type { Rated } from './ratings'
 import { nb } from './text'
 import { moveNumber } from './tree'
+import { why } from './why'
 
 /** Проигрывает ходы движка. Обрывает вариант, если ход вдруг не подходит. */
 export function playLine(fen: string, uci: string[]): Move[] {
@@ -45,12 +46,14 @@ export default function MoveNote({ move, rated, best, onPlay, children }: Props)
   const { name, about } = QUALITY[rated.quality]
   const [, reply, ...later] = playLine(move.before, rated.pv.slice(0, 5))
   const better = isWeak(rated.quality) && best && best !== move.lan ? playLine(move.before, [best])[0] : undefined
+  const reason = isWeak(rated.quality) ? why(move, reply ?? null, better ?? null, rated.mate !== null && rated.mate < 0) : null
   const sign = move.color === 'w' ? 1 : -1
   const over = move.san.endsWith('#')
   return (
     <div className="move-note">
       <p className="move-note-head"><Badge quality={rated.quality} silent /><b>{name}</b><span><span className="num">{moveNumber(move)}</span> <San move={move} /></span></p>
       <p>{over ? t('Мат. Партия окончена.') : nb(`${about} ${balance(sign * rated.score, rated.mate)}.`)}</p>
+      {reason && (reason.punish || reason.missed) && <p className="why">{nb([reason.punish, reason.missed].filter(Boolean).join(' '))}</p>}
       {better && <p>{t('Сильнее было')} <b><San move={better} /></b>. {nb(describe(better))}</p>}
       {reply && <p>{t('Лучший ответ:')} <b><San move={reply} /></b>. {nb(describe(reply))}</p>}
       {later.length > 0 && (
@@ -64,12 +67,6 @@ export default function MoveNote({ move, rated, best, onPlay, children }: Props)
       {children}
     </div>
   )
-}
-
-/** Переключатель оценок: кто-то хочет сначала подумать сам. */
-export function RatingsSwitch({ label }: { label: string }) {
-  const on = useRatingsOn()
-  return <label className="switch"><input type="checkbox" checked={on} onChange={(e) => setRatingsOn(e.target.checked)} />{label}</label>
 }
 
 export function Legend() {

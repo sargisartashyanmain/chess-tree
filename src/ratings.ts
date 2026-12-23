@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { Move } from 'chess.js'
 import { explore, stopExploring, type Line } from './engine'
-import { classify, dropOf, winning, type Quality } from './quality'
+import { classify, dropOf } from './classify'
+import { winning, type Quality } from './quality'
 import { movesFor } from './tree'
 
 export interface Rated {
